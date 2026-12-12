@@ -68,15 +68,33 @@ enum SystemAudio {
 
 struct SoundPage: View {
     @State private var audio = AudioState()
+    @State private var inputDevice: AudioDeviceID = 0
+    @State private var outputDevices: [SoundDevice] = []
+    @State private var inputDevices: [SoundDevice] = []
+    @State private var inputGain: Double?
+    @State private var inputWritable = false
+    @State private var inputDraft = 0.0
+    @State private var inputDragging = false
+    @State private var tab = "Output"
     @State private var error = ""
     @State private var dragging = false
     @State private var volumeDraft = 0.0
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     var body: some View {
-        PaneIntro(pane: panes.first { $0.title == "Sound" }!, description: "View and adjust the current audio output device.")
-        Text("Output").font(.headline)
+        Text("Sound Effects").font(.headline).padding(.leading, 4)
         SettingsCard {
-            InfoRow(label: "Output device", value: audio.name)
+            UnimplementedRow(label: "Alert sound")
+            Divider()
+            DevicePicker(label: "Play sound effects through", devices: outputDevices, selected: SoundHardware.defaultDevice(kAudioHardwarePropertyDefaultSystemOutputDevice), change: { select($0, kAudioHardwarePropertyDefaultSystemOutputDevice) })
+        }
+        Text("Output & Input").font(.headline).padding(.leading, 4)
+        Picker("", selection: $tab) {
+            Text("Output").tag("Output")
+            Text("Input").tag("Input")
+        }.pickerStyle(.segmented).labelsHidden()
+        if tab == "Output" {
+        SettingsCard {
+            DevicePicker(label: "Output device", devices: outputDevices, selected: audio.device, change: { select($0, kAudioHardwarePropertyDefaultOutputDevice) })
             Divider()
             if audio.volume != nil {
                 HStack {
@@ -103,14 +121,56 @@ struct SoundPage: View {
                 })).toggleStyle(.switch).disabled(!audio.canSetMute)
             }
         }
+        } else {
+            SettingsCard {
+                DevicePicker(label: "Input device", devices: inputDevices, selected: inputDevice, change: { select($0, kAudioHardwarePropertyDefaultInputDevice) })
+                Divider()
+                if inputGain != nil {
+                    HStack {
+                        Text("Input volume")
+                        Spacer()
+                        Slider(value: Binding(get: { inputDragging ? inputDraft : inputGain ?? 0 }, set: {
+                            inputDraft = $0
+                            if !inputDragging { setInputGain($0) }
+                        }), in: 0...1, onEditingChanged: { active in
+                            if active { inputDraft = inputGain ?? 0; inputDragging = true }
+                            else { inputDragging = false; setInputGain(inputDraft) }
+                        }).frame(maxWidth: 200).disabled(!inputWritable)
+                    }
+                } else {
+                    Text("This device does not expose a master input gain control.").foregroundStyle(.secondary)
+                }
+                UnimplementedRow(label: "Input level")
+            }
+        }
         if !error.isEmpty { Text(error).foregroundStyle(.red) }
         NativeFallback(title: "additional sound settings")
         Color.clear.frame(height: 0)
             .onAppear { refresh() }
-            .onReceive(timer) { _ in if !dragging { refresh() } }
+            .onReceive(timer) { _ in if !dragging && !inputDragging { refresh() } }
     }
 
-    private func refresh() { audio = SystemAudio.read() }
+    private func refresh() {
+        audio = SystemAudio.read()
+        outputDevices = SoundHardware.devices(input: false)
+        inputDevices = SoundHardware.devices(input: true)
+        inputDevice = SoundHardware.defaultDevice(kAudioHardwarePropertyDefaultInputDevice)
+        let gain = SoundHardware.inputGain(device: inputDevice)
+        inputGain = gain.value
+        inputWritable = gain.writable
+    }
+
+    private func select(_ device: AudioDeviceID, _ selector: AudioObjectPropertySelector) {
+        let status = SoundHardware.setDefault(device, selector: selector)
+        error = status == noErr ? "" : "Device selection failed (\(status))."
+        refresh()
+    }
+
+    private func setInputGain(_ value: Double) {
+        let status = SoundHardware.setInputGain(value, device: inputDevice)
+        error = status == noErr ? "" : "Input volume could not be changed (\(status))."
+        refresh()
+    }
     private func applyVolume(_ value: Double) {
         let status = SystemAudio.setVolume(value, device: audio.device)
         error = status == noErr ? "" : "Volume could not be changed (\(status))."
@@ -319,7 +379,7 @@ struct AppearancePage: View {
             UnimplementedRow(label: "Tint window background with wallpaper color")
         }
         SettingsCard {
-            UnimplementedRow(label: "Show scroll bars")
+            InfoRow(label: "Show scroll bars", value: NSScroller.preferredScrollerStyle == .overlay ? "Overlay" : "Always visible")
             Divider()
             UnimplementedRow(label: "Click in the scroll bar to")
         }

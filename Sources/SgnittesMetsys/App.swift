@@ -199,7 +199,7 @@ struct SettingsWindow: View {
             VStack(spacing: 16) {
                 SettingIcon(symbol: "gearshape.2.fill", color: .indigo, size: 64)
                 Text("SgnittesMetsys").font(.title.bold())
-                Text("0.3 • Independent settings experiment").foregroundStyle(.secondary)
+                Text("0.4 • Independent settings experiment").foregroundStyle(.secondary)
                 Text("Not Apple System Settings. No account credentials are collected. Unimplemented controls are explicitly labeled.")
                     .multilineTextAlignment(.center)
                 Button("Done") { showAbout = false }.keyboardShortcut(.defaultAction)

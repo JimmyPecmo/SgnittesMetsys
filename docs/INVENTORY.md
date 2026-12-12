@@ -57,3 +57,17 @@ No implementation changes security, account, parental controls, managed configur
 - https://support.apple.com/en-ie/guide/mac-help/mchlp1119/27/mac/27 — Desktop & Dock section inventory.
 
 v0.3.0 revises General, Appearance, Desktop & Dock, and shared layout. Original thumbnail/preview drawings are not Apple screenshots. Theme and Liquid Glass options are nonfunctional and identified as such. Sidebar group breaks and account-dependent rows require physical Mac comparison. Other panes still use preliminary layouts.
+
+## v0.4.0 functionality pass
+
+| Control | Status |
+| --- | --- |
+| Sound / Output device | Core Audio selection, runtime unverified |
+| Sound / Input device | Core Audio selection, runtime unverified; no capture |
+| Sound / Effects output | Core Audio selection, runtime unverified |
+| Sound / Input volume | Master input gain when supported, runtime unverified |
+| Dock / Position | System Events, conditional on available dictionary and authorization |
+| Dock / Minimize animation | System Events, conditional on available dictionary and authorization |
+| Appearance / Scroll bars | Effective NSScroller style read-only, not the stored three-way preference |
+
+References: https://developer.apple.com/documentation/coreaudio/kaudiohardwarepropertydevices ; https://support.apple.com/en-ie/guide/mac-help/mchlp1119/27/mac/27 . Other unsupported controls remain explicitly labeled. No changes to parental, account, privacy, security or managed settings.

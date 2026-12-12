@@ -26,6 +26,8 @@ struct DockPage: View {
     @State private var magnificationSize = 0.5
     @State private var autohide = false
     @State private var animate = false
+    @State private var position: String? = nil
+    @State private var minimizeEffect: String? = nil
 
     var body: some View {
         Text("Dock").font(.headline).padding(.leading, 4)
@@ -59,9 +61,24 @@ struct DockPage: View {
             if !error.isEmpty { Text(error).foregroundStyle(.red).font(.caption) }
         }
         SettingsCard {
-            UnimplementedRow(label: "Position on screen")
+            if let position {
+                Picker("Position on screen", selection: Binding(get: { position }, set: { write("screen edge", $0) })) {
+                    Text("Left").tag("left")
+                    Text("Bottom").tag("bottom")
+                    Text("Right").tag("right")
+                }
+            } else {
+                InfoRow(label: "Position on screen", value: loaded ? "Unavailable" : "Read Dock Settings")
+            }
             Divider()
-            UnimplementedRow(label: "Minimize windows using")
+            if let minimizeEffect {
+                Picker("Minimize windows using", selection: Binding(get: { minimizeEffect }, set: { write("minimize effect", $0) })) {
+                    Text("Genie effect").tag("genie")
+                    Text("Scale effect").tag("scale")
+                }
+            } else {
+                InfoRow(label: "Minimize windows using", value: loaded ? "Unavailable" : "Read Dock Settings")
+            }
             Divider()
             UnimplementedRow(label: "Double-click a window’s title bar to")
             Divider()
@@ -120,6 +137,10 @@ struct DockPage: View {
             autohide = result.atIndex(4)?.booleanValue ?? false
             animate = result.atIndex(5)?.booleanValue ?? false
             loaded = true
+            let rawPosition = try? PersonalizationScript.run("tell application id \"com.apple.systemevents\" to get screen edge of dock preferences as text").stringValue
+            position = ["left", "bottom", "right"].contains(rawPosition ?? "") ? rawPosition : nil
+            let rawEffect = try? PersonalizationScript.run("tell application id \"com.apple.systemevents\" to get minimize effect of dock preferences as text").stringValue
+            minimizeEffect = ["genie", "scale"].contains(rawEffect ?? "") ? rawEffect : nil
             error = ""
         } catch let problem {
             loaded = false
@@ -134,6 +155,10 @@ struct DockPage: View {
             valid = Double(value).map { (0...1).contains($0) } ?? false
         case "autohide", "animate", "magnification":
             valid = ["true", "false"].contains(value)
+        case "screen edge":
+            valid = ["left", "bottom", "right"].contains(value)
+        case "minimize effect":
+            valid = ["genie", "scale"].contains(value)
         default:
             valid = false
         }

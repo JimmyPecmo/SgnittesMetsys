@@ -2,7 +2,7 @@
 
 SystemSettings, backwards. An independent native macOS settings reconstruction experiment, targeting the macOS 27 Golden Gate interface. Not an Apple product or a replacement for protected system services.
 
-## Current milestone — 0.3.0
+## Current milestone — 0.4.0
 
 - 0.1.0 successfully compiled and packaged in GitHub Actions. 0.2.0 adds experimental system appearance and Dock controls (explicit macOS authorization), direct subpage search, and read-only battery, printer, network and keyboard views.
 - Native SwiftUI split-view, grouped sidebar, SF Symbol icons, search by pane and child name, back/forward navigation.
@@ -13,6 +13,8 @@ SystemSettings, backwards. An independent native macOS settings reconstruction e
 - Original application name, icon and bundle ID; no credential collection, telemetry, private frameworks, privilege escalation, or bypass of system restrictions.
 
 v0.3.0 focuses on visual fidelity: revised sidebar order from the Golden Gate screenshot archive, a compact grouped General page, a reference-based Appearance page and expanded Dock section structure. Unsupported controls are marked, never simulated as functional. Illustrations are original approximations and layout has not been pixel-tested.
+
+v0.4.0 adds audio input/output and sound-effects device selection, input gain where exposed, and experimental Dock position and minimize animation controls. No microphone audio is recorded. Unsupported devices and permissions are reported. The effective scroll bar style is displayed read-only. macOS 27-specific and protected controls remain unimplemented.
 
 ## Build
 

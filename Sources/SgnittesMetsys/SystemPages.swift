@@ -247,36 +247,81 @@ struct AccessibilityPage: View {
 struct AppearancePage: View {
     @Environment(\.colorScheme) private var scheme
     @State private var error = ""
+    private let themes: [Color] = [.blue, .purple, .pink, .red, .orange, .yellow, .green, .gray]
+
     var body: some View {
-        PaneIntro(pane: panes.first { $0.title == "Appearance" }!, description: "See the current appearance used by your Mac.")
         SettingsCard {
-            HStack {
-                ForEach(["Light", "Dark"], id: \.self) { style in
-                    VStack(spacing: 7) {
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(style == "Light" ? Color.white : Color.black.opacity(0.86))
-                            .frame(height: 80)
-                            .overlay(alignment: .topLeading) {
-                                HStack(spacing: 4) {
-                                    ForEach([Color.red, .yellow, .green], id: \.self) { color in
-                                        Circle().fill(color).frame(width: 6, height: 6)
-                                    }
-                                }.padding(9)
-                            }
-                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder((scheme == .dark ? "Dark" : "Light") == style ? Color.accentColor : Color.secondary.opacity(0.25), lineWidth: 2))
-                        Text(style)
-                    }.frame(maxWidth: .infinity)
+            HStack(alignment: .top, spacing: 10) {
+                Text("Appearance")
+                Spacer()
+                ForEach(["Light", "Dark", "Auto"], id: \.self) { style in
+                    let chosen = (scheme == .dark ? "Dark" : "Light") == style
+                    Button {
+                        if style != "Auto" { changeAppearance(dark: style == "Dark") }
+                    } label: {
+                        VStack(spacing: 4) {
+                            AppearanceThumbnail(style: style)
+                                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(chosen ? Color.accentColor : Color.clear, lineWidth: 2))
+                                .frame(width: 76, height: 48)
+                            Text(style).font(.caption)
+                        }
+                    }.buttonStyle(.plain)
+                    .disabled(style == "Auto")
+                    .help(style == "Auto" ? "Automatic appearance is not implemented" : "Set system appearance")
                 }
             }
-            InfoRow(label: "Effective appearance", value: scheme == .dark ? "Dark" : "Light")
-            HStack {
-                Text("Set system appearance")
+            Divider()
+            HStack(alignment: .top) {
+                Text("Liquid Glass")
                 Spacer()
-                Button("Light") { changeAppearance(dark: false) }
-                Button("Dark") { changeAppearance(dark: true) }
+                VStack(spacing: 8) {
+                    ZStack(alignment: .top) {
+                        LinearGradient(colors: [.blue.opacity(0.6), .teal.opacity(0.7), .green.opacity(0.45)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        HStack(spacing: 6) {
+                            Image(systemName: "square.and.arrow.up").padding(8).background(.regularMaterial, in: Capsule())
+                            Image(systemName: "square.on.square").padding(8).background(.regularMaterial, in: Capsule())
+                            HStack { Image(systemName: "magnifyingglass"); Text("Search"); Spacer() }
+                                .font(.caption).padding(8).background(.regularMaterial, in: Capsule())
+                        }.padding(8)
+                    }.frame(height: 122).clipShape(RoundedRectangle(cornerRadius: 11))
+                    HStack {
+                        Image(systemName: "rectangle.on.rectangle")
+                        Slider(value: .constant(0.5)).disabled(true)
+                        Image(systemName: "rectangle.on.rectangle.fill")
+                    }.foregroundStyle(.secondary)
+                    Text("Preview only · Control not implemented").font(.caption2).foregroundStyle(.secondary)
+                }.frame(maxWidth: 280)
             }
-            Text("Changes the Mac’s appearance through System Events, subject to macOS authorization. Automatic appearance is not implemented.").font(.caption).foregroundStyle(.secondary)
-            if !error.isEmpty { Text(error).font(.caption).foregroundStyle(.red) }
+        }
+        if !error.isEmpty { Text(error).font(.caption).foregroundStyle(.red) }
+        Text("Theme").font(.headline).padding(.leading, 4)
+        SettingsCard {
+            HStack {
+                Text("Color")
+                Spacer()
+                HStack(spacing: 5) {
+                    Circle().fill(AngularGradient(colors: [.red, .yellow, .green, .blue, .purple, .red], center: .center)).frame(width: 17, height: 17)
+                    ForEach(themes.indices, id: \.self) { index in
+                        Circle().fill(themes[index]).frame(width: 17, height: 17)
+                    }
+                }.accessibilityLabel("Color choices not implemented")
+            }
+            Divider()
+            UnimplementedRow(label: "Text highlight color")
+            Divider()
+            UnimplementedRow(label: "Icon & widget style")
+            Divider()
+            UnimplementedRow(label: "Folder color")
+        }
+        SettingsCard {
+            UnimplementedRow(label: "Sidebar icon size")
+            Divider()
+            UnimplementedRow(label: "Tint window background with wallpaper color")
+        }
+        SettingsCard {
+            UnimplementedRow(label: "Show scroll bars")
+            Divider()
+            UnimplementedRow(label: "Click in the scroll bar to")
         }
         NativeFallback(title: "appearance settings")
     }
@@ -286,6 +331,51 @@ struct AppearancePage: View {
             _ = try PersonalizationScript.run("tell application id \"com.apple.systemevents\" to tell appearance preferences to set dark mode to \(dark ? "true" : "false")")
             error = ""
         } catch let problem { error = problem.localizedDescription }
+    }
+}
+
+struct UnimplementedRow: View {
+    let label: String
+    var body: some View {
+        HStack {
+            Text(label)
+            Spacer()
+            Text("Not implemented").font(.caption).foregroundStyle(.secondary)
+        }
+    }
+}
+
+struct AppearanceThumbnail: View {
+    let style: String
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            ZStack {
+                LinearGradient(colors: [.cyan, .blue, .indigo], startPoint: .topLeading, endPoint: .bottomTrailing)
+                miniature(dark: style == "Dark", w: w * 0.68, h: h * 0.70)
+                    .position(x: w * 0.41, y: h * 0.43)
+                miniature(dark: style != "Light", w: w * 0.64, h: h * 0.63)
+                    .position(x: w * 0.63, y: h * 0.67)
+            }.clipShape(RoundedRectangle(cornerRadius: 7))
+        }.accessibilityHidden(true)
+    }
+    private func miniature(dark: Bool, w: CGFloat, h: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 2) {
+                ForEach([Color.red, .yellow, .green], id: \.self) { c in
+                    Circle().fill(c).frame(width: 3, height: 3)
+                }
+                Spacer()
+            }
+            RoundedRectangle(cornerRadius: 2).fill(.blue.opacity(0.65)).frame(height: 5)
+            HStack(spacing: 3) {
+                RoundedRectangle(cornerRadius: 1).fill(.gray.opacity(0.4)).frame(width: w * 0.20)
+                RoundedRectangle(cornerRadius: 1).fill(.gray.opacity(0.15))
+            }
+        }.padding(4).frame(width: w, height: h)
+            .background(dark ? Color(white: 0.14) : .white, in: RoundedRectangle(cornerRadius: 3))
+            .shadow(radius: 2)
     }
 }
 

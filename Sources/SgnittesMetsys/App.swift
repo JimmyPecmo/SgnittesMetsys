@@ -6,9 +6,9 @@ struct SgnittesMetsysApp: App {
     var body: some Scene {
         WindowGroup("SgnittesMetsys") {
             SettingsWindow()
-                .frame(minWidth: 690, minHeight: 510)
+                .frame(minWidth: 670, minHeight: 480)
         }
-        .defaultSize(width: 760, height: 660)
+        .defaultSize(width: 760, height: 690)
         .windowResizability(.contentMinSize)
     }
 }
@@ -50,13 +50,13 @@ let panes: [Pane] = [
     .init("Network", "network", "blue", 1, ["Ethernet","Other Services"]),
     .init("VPN", "lock.shield", "blue", 1),
     .init("Battery", "battery.100", "green", 1, ["Battery Health", "Options"]),
-    .init("General", "gearshape", "gray", 2, ["About", "Software Update", "Storage", "AppleCare & Warranty", "AirDrop & Handoff", "AutoFill & Passwords", "Date & Time", "Language & Region", "Login Items & Extensions", "Sharing", "Startup Disk", "Time Machine", "Device Management"]),
+    .init("General", "gearshape", "gray", 2, ["About", "Software Update", "Storage", "AppleCare & Warranty", "AirDrop & Continuity", "AutoFill & Passwords", "Date & Time", "Language & Region", "Login Items & Extensions", "Sharing", "Startup Disk", "Time Machine", "Transfer or Reset", "Device Management"]),
     .init("Accessibility", "accessibility", "blue", 2, ["VoiceOver", "Zoom", "Display", "Spoken Content", "Hearing", "Motor"]),
     .init("Appearance", "circle.lefthalf.filled", "gray", 2, ["Appearance", "Color", "Icon & Widget Style", "Liquid Glass"]),
-    .init("Menu Bar", "menubar.rectangle", "gray", 2, ["Menu Bar Controls","Clock","Control Center"]),
-    .init("Apple Intelligence & Siri", "sparkles", "purple", 2, ["Apple Intelligence","Siri"]),
     .init("Desktop & Dock", "dock.rectangle", "gray", 2, ["Dock", "Desktop & Stage Manager", "Windows", "Mission Control"]),
     .init("Displays", "display", "blue", 2, ["Resolution", "Refresh Rate", "Night Shift"]),
+    .init("Menu Bar", "menubar.rectangle", "gray", 2, ["Menu Bar Controls","Clock","Control Center"]),
+    .init("Siri", "sparkles", "purple", 2, ["Apple Intelligence","Siri"]),
     .init("Spotlight", "magnifyingglass", "blue", 2, ["Search Results","Search Privacy"]),
     .init("Wallpaper", "photo", "teal", 2, ["Desktop Pictures", "Choose Photo"]),
     .init("Notifications", "bell.badge.fill", "red", 3, ["Notification Center","Application Notifications"]),
@@ -67,13 +67,14 @@ let panes: [Pane] = [
     .init("Privacy & Security", "hand.raised.fill", "blue", 4),
     .init("Touch ID & Password", "touchid", "red", 4),
     .init("Users & Groups", "person.2.fill", "gray", 4),
-    .init("Internet Accounts", "at", "blue", 4),
     .init("Game Center", "gamecontroller.fill", "purple", 4),
+    .init("iCloud", "icloud.fill", "blue", 4),
+    .init("Internet Accounts", "at", "blue", 4),
     .init("Wallet & Apple Pay", "wallet.bifold", "gray", 4),
     .init("Keyboard", "keyboard", "gray", 5, ["Key Repeat","Keyboard Shortcuts","Text Input","Dictation"]),
     .init("Mouse", "computermouse", "gray", 5, ["Tracking Speed","Scrolling","Secondary Click"]),
     .init("Trackpad", "trackpad", "gray", 5, ["Point & Click","Scroll & Zoom","More Gestures"]),
-    .init("Printers & Scanners", "printer.fill", "gray", 5, ["Printers","Add Printer"])
+    .init("Printers & Scanners", "printer.fill", "gray", 5, ["Printers","Add Printer"]),
 ]
 
 struct Route: Equatable {
@@ -123,7 +124,7 @@ struct SettingsWindow: View {
                             Section {
                                 ForEach(items) { pane in
                                     HStack(spacing: 8) {
-                                        SettingIcon(symbol: pane.symbol, color: pane.color, size: pane.group == 0 ? 36 : 23)
+                                        SettingIcon(symbol: pane.symbol, color: pane.color, size: pane.group == 0 ? 34 : 21)
                                         if pane.group == 0 {
                                             VStack(alignment: .leading, spacing: 2) {
                                                 Text(pane.title).fontWeight(.medium)
@@ -133,7 +134,7 @@ struct SettingsWindow: View {
                                             Text(pane.title).lineLimit(1)
                                         }
                                     }
-                                    .padding(.vertical, 2)
+                                    .padding(.vertical, 0)
                                     .tag(pane.id)
                                 }
                             }
@@ -159,10 +160,10 @@ struct SettingsWindow: View {
                     Text("No matching settings").font(.caption).foregroundStyle(.secondary).padding()
                 }
             }
-            .navigationSplitViewColumnWidth(min: 220, ideal: 235, max: 285)
+            .navigationSplitViewColumnWidth(min: 200, ideal: 218, max: 270)
         } detail: {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 12) {
                     if let child = route.child {
                         childPage(child)
                     } else {
@@ -170,11 +171,11 @@ struct SettingsWindow: View {
                     }
                     Spacer(minLength: 24)
                 }
-                .padding(22)
-                .frame(maxWidth: 680)
+                .padding(16)
+                .frame(maxWidth: 690)
                 .frame(maxWidth: .infinity)
             }
-            .background(Color(nsColor: .windowBackgroundColor))
+            .background(Color(nsColor: .textBackgroundColor))
             .navigationTitle(route.child ?? route.pane)
             .toolbar {
                 ToolbarItemGroup(placement: .navigation) {
@@ -198,7 +199,7 @@ struct SettingsWindow: View {
             VStack(spacing: 16) {
                 SettingIcon(symbol: "gearshape.2.fill", color: .indigo, size: 64)
                 Text("SgnittesMetsys").font(.title.bold())
-                Text("0.2 • Independent settings experiment").foregroundStyle(.secondary)
+                Text("0.3 • Independent settings experiment").foregroundStyle(.secondary)
                 Text("Not Apple System Settings. No account credentials are collected. Unimplemented controls are explicitly labeled.")
                     .multilineTextAlignment(.center)
                 Button("Done") { showAbout = false }.keyboardShortcut(.defaultAction)
@@ -245,20 +246,36 @@ struct SettingsWindow: View {
     @ViewBuilder private func page(_ pane: Pane) -> some View {
         switch pane.title {
         case "General":
-            PaneIntro(pane: pane, description: "Manage information and general preferences for your Mac.")
             SettingsCard {
-                ForEach(pane.children, id: \.self) { child in
-                    Button {
-                        navigate(Route(pane: pane.title, child: child))
-                    } label: {
-                        HStack {
-                            SettingIcon(symbol: childSymbol(child), color: .gray, size: 25)
-                            Text(child)
-                            Spacer()
-                            Image(systemName: "chevron.right").foregroundStyle(.tertiary)
-                        }.contentShape(Rectangle())
-                    }.buttonStyle(.plain)
-                    if child != pane.children.last { Divider() }
+                VStack(spacing: 6) {
+                    SettingIcon(symbol: pane.symbol, color: .gray, size: 48)
+                    Text("General").font(.title2.bold())
+                    Text("Manage your Mac’s general preferences, updates, storage, and other system features.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }.frame(maxWidth: .infinity).padding(.vertical, 10)
+            }
+            let groups = [
+                ["About", "Software Update", "Storage"],
+                ["AppleCare & Warranty"],
+                ["AirDrop & Continuity", "AutoFill & Passwords", "Date & Time", "Language & Region", "Login Items & Extensions", "Sharing"],
+                ["Startup Disk", "Time Machine", "Transfer or Reset", "Device Management"]
+            ]
+            ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
+                SettingsCard {
+                    ForEach(group, id: \.self) { child in
+                        Button {
+                            navigate(Route(pane: pane.title, child: child))
+                        } label: {
+                            HStack(spacing: 9) {
+                                SettingIcon(symbol: childSymbol(child), color: child == "AirDrop & Continuity" ? .blue : .gray, size: 22)
+                                Text(child)
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                            }.contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                        if child != group.last { Divider() }
+                    }
                 }
             }
         case "Sound": SoundPage()
@@ -369,11 +386,10 @@ struct PaneIntro: View {
 struct SettingsCard<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) { content }
-            .padding(12)
+        VStack(alignment: .leading, spacing: 8) { content }
+            .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary, lineWidth: 0.6))
+            .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 10))
     }
 }
 
@@ -393,14 +409,17 @@ struct InfoRow: View {
 struct NativeFallback: View {
     let title: String
     var body: some View {
-        SettingsCard {
-            Label("Not implemented in SgnittesMetsys yet", systemImage: "info.circle")
-                .font(.headline)
-            Text("Use the original System Settings to manage \(title). macOS permissions and restrictions remain in effect.")
-                .foregroundStyle(.secondary)
+        HStack(alignment: .firstTextBaseline, spacing: 7) {
+            Image(systemName: "info.circle")
+            Text("Some settings aren’t implemented.")
+            Spacer()
             Button("Open Apple System Settings") {
                 NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/System Settings.app"))
-            }
+            }.buttonStyle(.link)
         }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 4)
+        .accessibilityLabel("Additional \(title) settings are not implemented in SgnittesMetsys.")
     }
 }

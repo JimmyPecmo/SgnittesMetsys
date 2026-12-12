@@ -28,10 +28,10 @@ struct DockPage: View {
     @State private var animate = false
 
     var body: some View {
-        PaneIntro(pane: panes.first { $0.title == "Desktop & Dock" }!, description: "Personalize the Dock and desktop.")
+        Text("Dock").font(.headline).padding(.leading, 4)
         SettingsCard {
             HStack {
-                Text("Dock settings").font(.headline)
+                Text("Current Dock preferences")
                 Spacer()
                 Button(loaded ? "Refresh" : "Read Dock Settings") { refresh() }
             }
@@ -57,6 +57,43 @@ struct DockPage: View {
                 Toggle("Animate opening applications", isOn: Binding(get: { animate }, set: { write("animate", $0 ? "true" : "false") })).toggleStyle(.switch)
             }
             if !error.isEmpty { Text(error).foregroundStyle(.red).font(.caption) }
+        }
+        SettingsCard {
+            UnimplementedRow(label: "Position on screen")
+            Divider()
+            UnimplementedRow(label: "Minimize windows using")
+            Divider()
+            UnimplementedRow(label: "Double-click a window’s title bar to")
+            Divider()
+            UnimplementedRow(label: "Minimize windows into application icon")
+            Divider()
+            UnimplementedRow(label: "Show indicators for open applications")
+            Divider()
+            UnimplementedRow(label: "Show suggested and recent apps in Dock")
+        }
+        Text("Desktop & Stage Manager").font(.headline).padding(.leading, 4)
+        SettingsCard {
+            UnimplementedRow(label: "Show items")
+            Divider()
+            UnimplementedRow(label: "Show Desktop")
+            Divider()
+            UnimplementedRow(label: "Stage Manager")
+        }
+        Text("Widgets").font(.headline).padding(.leading, 4)
+        SettingsCard {
+            UnimplementedRow(label: "Show Widgets")
+            Divider()
+            UnimplementedRow(label: "Widget style")
+        }
+        Text("Windows").font(.headline).padding(.leading, 4)
+        SettingsCard {
+            UnimplementedRow(label: "Default web browser")
+        }
+        Text("Mission Control").font(.headline).padding(.leading, 4)
+        SettingsCard {
+            UnimplementedRow(label: "Automatically rearrange Spaces")
+            Divider()
+            UnimplementedRow(label: "Group windows by application")
         }
         NativeFallback(title: "other desktop and Dock settings")
     }

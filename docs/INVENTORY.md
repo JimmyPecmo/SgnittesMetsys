@@ -48,3 +48,12 @@ No implementation changes security, account, parental controls, managed configur
 2. Visual comparison on macOS 27, including sidebar grouping and per-pane layouts.
 3. Improve audio device support, full search routing, live updates, and hardware-specific visibility.
 4. Add additional documented APIs with a per-control support matrix and manual test steps.
+
+## v0.3 visual references and limitations
+
+- https://512pixels.net/projects/aqua-screenshot-library/macos-27-golden-gate/ — reference sidebar order and pane inventory (hardware/account dependent).
+- https://support.apple.com/en-euro/guide/mac-help/mchlp1225/27/mac/27 — Appearance option sequence.
+- https://www.macrumors.com/2026/06/09/macos-golden-gate-liquid-glass/ — Appearance screenshot and layout.
+- https://support.apple.com/en-ie/guide/mac-help/mchlp1119/27/mac/27 — Desktop & Dock section inventory.
+
+v0.3.0 revises General, Appearance, Desktop & Dock, and shared layout. Original thumbnail/preview drawings are not Apple screenshots. Theme and Liquid Glass options are nonfunctional and identified as such. Sidebar group breaks and account-dependent rows require physical Mac comparison. Other panes still use preliminary layouts.

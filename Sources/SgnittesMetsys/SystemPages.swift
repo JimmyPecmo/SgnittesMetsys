@@ -634,17 +634,67 @@ struct AppearanceThumbnail: View {
 
 struct WiFiPage: View {
     var body: some View {
-        PaneIntro(pane: panes.first { $0.title == "Wi-Fi" }!, description: "Read the current Wi-Fi interface state.")
-        TimelineView(.periodic(from: .now, by: 2)) { _ in
+        TimelineView(.periodic(from: .now, by: 3)) { _ in
+            let interface = CWWiFiClient.shared().interface()
             SettingsCard {
-                if let interface = CWWiFiClient.shared().interface() {
-                    InfoRow(label: "Wi-Fi", value: interface.powerOn() ? "On" : "Off")
-                    InfoRow(label: "Interface", value: interface.interfaceName ?? "Unknown")
-                } else {
-                    Text("No Wi-Fi interface is available.").foregroundStyle(.secondary)
+                HStack(alignment: .center, spacing: 10) {
+                    SettingIcon(symbol: "wifi", color: .blue, size: 34)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Wi-Fi").font(.headline)
+                        Text("Connect to wireless networks.").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Text(interface.map { $0.powerOn() ? "On" : "Off" } ?? "Unavailable").foregroundStyle(.secondary)
                 }
             }
+            if let interface, interface.powerOn() {
+                SettingsCard {
+                    HStack(spacing: 10) {
+                        Image(systemName: "wifi").foregroundStyle(.blue).font(.title2)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Current Network").font(.headline)
+                            HStack(spacing: 5) {
+                                let active = interface.rssiValue() < 0
+                                Circle().fill(active ? Color.green : Color.secondary).frame(width: 7, height: 7)
+                                Text(active ? "Signal available" : "Connection details unavailable").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                        Spacer()
+                        NativeSettingsButton(label: "Details…")
+                    }
+                    Divider()
+                    InfoRow(label: "Interface", value: interface.interfaceName ?? "Unavailable")
+                    if interface.rssiValue() < 0 {
+                        Divider()
+                        InfoRow(label: "Signal strength", value: "\(interface.rssiValue()) dBm")
+                    }
+                    if interface.transmitRate() > 0 {
+                        Divider()
+                        InfoRow(label: "Transmit rate", value: String(format: "%.0f Mbps", interface.transmitRate()))
+                    }
+                    if let channel = interface.wlanChannel() {
+                        Divider()
+                        InfoRow(label: "Channel", value: String(channel.channelNumber))
+                    }
+                }
+            }
+            Text("Known Networks").font(.headline).padding(.leading, 4)
+            SettingsCard {
+                Text("Saved networks are managed in Apple System Settings.").font(.caption).foregroundStyle(.secondary)
+                HStack { Spacer(); NativeSettingsButton(label: "Manage Networks…") }
+            }
+            Text("Other Networks").font(.headline).padding(.leading, 4)
+            SettingsCard {
+                Text("Joining networks is handled by macOS.").foregroundStyle(.secondary)
+                HStack { Spacer(); NativeSettingsButton(label: "Other…") }
+            }
+            SettingsCard {
+                UnimplementedRow(label: "Ask to join networks")
+                Divider()
+                UnimplementedRow(label: "Ask to join hotspots")
+            }
+            HStack { Spacer(); NativeSettingsButton(label: "Advanced…") }
         }
-        NativeFallback(title: "network connections")
+        NativeFallback(title: "Wi-Fi configuration")
     }
 }

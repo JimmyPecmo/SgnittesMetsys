@@ -46,7 +46,7 @@ struct Pane: Identifiable, Hashable {
 let panes: [Pane] = [
     .init("Apple Account", "person.crop.circle", "gray", 0),
     .init("Wi-Fi", "wifi", "blue", 1, ["Known Networks", "Advanced"]),
-    .init("Bluetooth", "bolt.horizontal", "blue", 1, ["Devices","Nearby Devices"]),
+    .init("Bluetooth", "antenna.radiowaves.left.and.right", "blue", 1, ["Devices","Nearby Devices"]),
     .init("Network", "network", "blue", 1, ["Ethernet","Other Services"]),
     .init("VPN", "lock.shield", "blue", 1),
     .init("Battery", "battery.100", "green", 1, ["Battery Health", "Options"]),
@@ -199,7 +199,7 @@ struct SettingsWindow: View {
             VStack(spacing: 16) {
                 SettingIcon(symbol: "gearshape.2.fill", color: .indigo, size: 64)
                 Text("SgnittesMetsys").font(.title.bold())
-                Text("0.5 • Independent settings experiment").foregroundStyle(.secondary)
+                Text("0.6 • Independent settings experiment").foregroundStyle(.secondary)
                 Text("Not Apple System Settings. No account credentials are collected. Unimplemented controls are explicitly labeled.")
                     .multilineTextAlignment(.center)
                 Button("Done") { showAbout = false }.keyboardShortcut(.defaultAction)
@@ -284,7 +284,10 @@ struct SettingsWindow: View {
         case "Accessibility":
             AccessibilityIndex(open: { navigate(Route(pane: "Accessibility", child: $0)) })
         case "Appearance": AppearancePage()
+        case "Apple Account": AccountOverviewPage()
         case "Wi-Fi": WiFiPage()
+        case "Bluetooth": BluetoothOverviewPage()
+        case "VPN": VPNOverviewPage()
         case "Desktop & Dock": DockPage()
         case "Battery": BatteryPage()
         case "Printers & Scanners": PrintersPage()
@@ -314,6 +317,10 @@ struct SettingsWindow: View {
         switch (route.pane, child) {
         case ("Sound", "Output"), ("Sound", "Output Volume"), ("Sound", "Mute"): SoundPage()
         case ("Sound", "Input"): SoundPage(initialTab: "Input")
+        case ("Wi-Fi", "Known Networks"), ("Wi-Fi", "Advanced"): WiFiPage()
+        case ("Bluetooth", "Devices"), ("Bluetooth", "Nearby Devices"): BluetoothOverviewPage()
+        case ("Network", "Ethernet"), ("Network", "Other Services"): NetworkPage()
+        case ("Battery", "Battery Health"), ("Battery", "Options"): BatteryPage()
         case ("Wallpaper", "Choose Photo"), ("Wallpaper", "Desktop Pictures"), ("Wallpaper", "Colors"): WallpaperPage()
         case ("Appearance", "Appearance"), ("Appearance", "Color"), ("Appearance", "Liquid Glass"), ("Appearance", "Icon & Widget Style"): AppearancePage()
         case ("Desktop & Dock", "Dock"), ("Desktop & Dock", "Desktop & Stage Manager"), ("Desktop & Dock", "Windows"), ("Desktop & Dock", "Mission Control"): DockPage()

@@ -175,6 +175,7 @@ struct DockPage: View {
 }
 
 struct BatteryPage: View {
+    @State private var period = "Last 24 Hours"
     private func sources() -> [[String: Any]] {
         guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
               let list = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [AnyObject] else { return [] }
@@ -182,36 +183,85 @@ struct BatteryPage: View {
             IOPSGetPowerSourceDescription(info, source)?.takeUnretainedValue() as? [String: Any]
         }
     }
-
     var body: some View {
-        PaneIntro(pane: panes.first { $0.title == "Battery" }!, description: "Current power source and charge information.")
         TimelineView(.periodic(from: .now, by: 10)) { _ in
             let batteries = sources()
             if batteries.isEmpty {
-                SettingsCard { Text("No battery information is available on this Mac.").foregroundStyle(.secondary) }
-            }
-            ForEach(Array(batteries.enumerated()), id: \.offset) { _, battery in
                 SettingsCard {
-                    Text(battery["Name"] as? String ?? "Power source").font(.headline)
-                    if let current = battery["Current Capacity"] as? Int,
-                       let maximum = battery["Max Capacity"] as? Int, maximum > 0 {
-                        let percent = max(0, min(100, Int((Double(current) / Double(maximum) * 100).rounded())))
-                        HStack {
-                            Image(systemName: "battery.100").foregroundStyle(.green)
-                            ProgressView(value: Double(percent), total: 100)
-                            Text("\(percent)%").monospacedDigit()
+                    HStack(spacing: 12) {
+                        SettingIcon(symbol: "bolt.fill", color: .green, size: 42)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("Energy").font(.headline)
+                            Text("No battery detected on this Mac.").foregroundStyle(.secondary)
                         }
-                    }
-                    if let state = battery["Power Source State"] as? String {
-                        InfoRow(label: "Power source", value: state)
-                    }
-                    if let charging = battery["Is Charging"] as? Bool {
-                        InfoRow(label: "Charging", value: charging ? "Yes" : "No")
+                        Spacer()
                     }
                 }
             }
+            ForEach(Array(batteries.enumerated()), id: \.offset) { _, battery in
+                SettingsCard {
+                    HStack(spacing: 14) {
+                        Image(systemName: "battery.100").font(.system(size: 42)).foregroundStyle(.green)
+                        VStack(alignment: .leading, spacing: 5) {
+                            if let current = battery["Current Capacity"] as? Int,
+                               let maximum = battery["Max Capacity"] as? Int, maximum > 0 {
+                                let percent = max(0, min(100, Int((Double(current) / Double(maximum) * 100).rounded())))
+                                Text("\(percent)%").font(.title2.weight(.semibold)).monospacedDigit()
+                                ProgressView(value: Double(percent), total: 100).tint(.green)
+                            } else {
+                                Text("Battery level unavailable").font(.headline)
+                            }
+                            Text((battery["Is Charging"] as? Bool) == true ? "Charging" : (battery["Power Source State"] as? String ?? "Power status unavailable"))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                    }
+                    if let minutes = battery["Time to Empty"] as? Int, minutes > 0, (battery["Power Source State"] as? String) == "Battery Power" {
+                        Divider()
+                        InfoRow(label: "Time remaining", value: "\(minutes / 60) hr \(minutes % 60) min")
+                    }
+                    if let minutes = battery["Time to Full Charge"] as? Int, minutes > 0, (battery["Is Charging"] as? Bool) == true {
+                        Divider()
+                        InfoRow(label: "Time until full", value: "\(minutes / 60) hr \(minutes % 60) min")
+                    }
+                }
+            }
+            SettingsCard {
+                InfoRow(label: "Low Power Mode", value: ProcessInfo.processInfo.isLowPowerModeEnabled ? "Active" : "Not active")
+                Text("Current system state; power-mode preferences are managed by macOS.").font(.caption).foregroundStyle(.secondary)
+                Divider()
+                HStack {
+                    Text("Battery Health")
+                    Spacer()
+                    NativeSettingsButton(label: "Details…")
+                }
+            }
+            Picker("", selection: $period) {
+                Text("Last 24 Hours").tag("Last 24 Hours")
+                Text("Last 10 Days").tag("Last 10 Days")
+            }.labelsHidden().pickerStyle(.segmented)
+            SettingsCard {
+                Text(period == "Last 24 Hours" ? "Battery Level" : "Energy Usage").font(.headline)
+                HistoryUnavailable()
+                Divider()
+                Text("Screen On Usage").font(.headline)
+                HistoryUnavailable()
+                Text("Historical data is not implemented. View the actual graphs in Apple System Settings.").font(.caption).foregroundStyle(.secondary)
+            }
+            HStack { Spacer(); NativeSettingsButton(label: "Options…") }
         }
-        NativeFallback(title: "battery health and power settings")
+        NativeFallback(title: "battery settings")
+    }
+}
+
+struct HistoryUnavailable: View {
+    var body: some View {
+        ZStack {
+            VStack(spacing: 20) {
+                ForEach(0..<4, id: \.self) { _ in Rectangle().fill(Color.secondary.opacity(0.12)).frame(height: 1) }
+            }
+            Text("History unavailable").font(.caption).padding(8).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 5))
+        }.frame(height: 95)
     }
 }
 
@@ -242,17 +292,50 @@ struct PrintersPage: View {
 
 struct NetworkPage: View {
     var body: some View {
-        PaneIntro(pane: panes.first { $0.title == "Network" }!, description: "Network interfaces detected by macOS.")
         TimelineView(.periodic(from: .now, by: 5)) { _ in
-            let interfaces = SCNetworkInterfaceCopyAll() as? [SCNetworkInterface] ?? []
+            let services = NetworkSnapshot.services()
             SettingsCard {
-                if interfaces.isEmpty { Text("No interfaces available.").foregroundStyle(.secondary) }
-                ForEach(Array(interfaces.enumerated()), id: \.offset) { _, interface in
-                    HStack {
-                        SettingIcon(symbol: "network", color: .blue, size: 25)
-                        Text(SCNetworkInterfaceGetLocalizedDisplayName(interface) as String? ?? "Network interface")
+                HStack(spacing: 10) {
+                    SettingIcon(symbol: "network", color: .blue, size: 38)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Network").font(.headline)
+                        Text("Network services configured on this Mac.").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                }
+            }
+            SettingsCard {
+                if services.isEmpty {
+                    Text("No network services available.").foregroundStyle(.secondary)
+                }
+                ForEach(services) { service in
+                    HStack(spacing: 10) {
+                        SettingIcon(symbol: service.symbol, color: .blue, size: 34)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(service.name).font(.headline)
+                            HStack(spacing: 5) {
+                                Circle().fill(service.enabled ? Color.green : Color.secondary).frame(width: 7, height: 7)
+                                Text(service.enabled ? "Enabled" : "Inactive").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
                         Spacer()
-                        Text(SCNetworkInterfaceGetBSDName(interface) as String? ?? "").foregroundStyle(.secondary)
+                        NativeSettingsButton(label: "Details…")
+                    }
+                    if service.id != services.last?.id { Divider() }
+                }
+            }
+            SettingsCard {
+                HStack { SettingIcon(symbol: "lock.shield", color: .blue, size: 26); Text("Firewall"); Spacer(); NativeSettingsButton(label: "Open…") }
+            }
+            HStack { Spacer(); NativeSettingsButton(label: "Manage Services…") }
+            if services.isEmpty {
+                let interfaces = SCNetworkInterfaceCopyAll() as? [SCNetworkInterface] ?? []
+                if !interfaces.isEmpty {
+                    Text("Detected Interfaces").font(.headline)
+                    SettingsCard {
+                        ForEach(Array(interfaces.enumerated()), id: \.offset) { _, interface in
+                            InfoRow(label: SCNetworkInterfaceGetLocalizedDisplayName(interface) as String? ?? "Network interface", value: SCNetworkInterfaceGetBSDName(interface) as String? ?? "Unavailable")
+                        }
                     }
                 }
             }

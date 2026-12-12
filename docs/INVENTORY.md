@@ -83,3 +83,7 @@ References: https://developer.apple.com/documentation/coreaudio/kaudiohardwarepr
 - Search: input audio tab and existing subpages route directly.
 
 References: https://support.apple.com/en-tm/guide/mac-help/mchlp1103/27/mac/27 ; https://support.apple.com/en-ie/guide/mac-help/mh40768/27/mac/27 ; https://support.apple.com/en-ie/guide/mac-help/prtct004/27/mac/27 ; https://support.apple.com/en-hk/guide/mac-help/kbdm162/27/mac/27 ; https://support.apple.com/en-euro/guide/mac-help/mchlp1400/27/mac/27 ; https://developer.apple.com/documentation/appkit/nsworkspace/desktopimageoptionkey ; https://macosxautomation.com/applescript/features/system-prefs.html . Layouts are documentation-based approximations, not verified screenshots. All new writes require real Mac testing.
+
+## v0.6.0 — ordered review, first six panes
+
+See [sidebar checklist](SIDEBAR_CHECKLIST.md). First pass: Apple Account, Wi-Fi, Bluetooth, Network, VPN, Battery. Reference-based layout revisions are not pixel-tested; native handoffs open the actual System Settings application rather than attempting privileged changes. Wi-Fi link metrics, Bluetooth status, enabled network services, low power mode state and battery time estimates are read-only. No fabricated historical graphs. Existing settings below Battery are retained.

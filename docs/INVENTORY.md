@@ -87,3 +87,7 @@ References: https://support.apple.com/en-tm/guide/mac-help/mchlp1103/27/mac/27 ;
 ## v0.6.0 — ordered review, first six panes
 
 See [sidebar checklist](SIDEBAR_CHECKLIST.md). First pass: Apple Account, Wi-Fi, Bluetooth, Network, VPN, Battery. Reference-based layout revisions are not pixel-tested; native handoffs open the actual System Settings application rather than attempting privileged changes. Wi-Fi link metrics, Bluetooth status, enabled network services, low power mode state and battery time estimates are read-only. No fabricated historical graphs. Existing settings below Battery are retained.
+
+## v0.7.0 — General review
+
+All fourteen existing General entries now route to dedicated views. Read-only hardware, OS/build, memory, displays, volume usage, installed version, date/time, region/format examples, computer name, local hostname and current startup volume are populated from the host. All Volumes sheet and System Report launch are functional. Remaining controls are explicitly marked as native handoffs; no changes to account, password, security, backup, startup or device management settings. No simulated update or backup state. See [General checklist](GENERAL_CHECKLIST.md). Layout is reference-based, not pixel-verified; real Mac tests pending.

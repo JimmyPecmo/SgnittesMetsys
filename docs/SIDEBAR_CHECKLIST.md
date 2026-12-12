@@ -10,8 +10,8 @@ Review each pane top-to-bottom. A pass does not mean pixel-perfect or runtime ve
 | 4 | Network | v0.6 configured service list and enabled state, not connection status; native handoff |
 | 5 | VPN | v0.6 overview; genuine app handles configuration |
 | 6 | Battery | v0.6 charge/time/power status; history not implemented; native options |
-| 7 | General | Next ordered review; earlier partial implementation retained |
-| 8 | Accessibility | Pending ordered review |
+| 7 | General | v0.7 first pass across all fourteen subpages; see GENERAL_CHECKLIST.md |
+| 8 | Accessibility | Next ordered review |
 | 9 | Appearance | Pending ordered review |
 | 10 | Desktop & Dock | Pending ordered review |
 | 11 | Displays | Pending ordered review |

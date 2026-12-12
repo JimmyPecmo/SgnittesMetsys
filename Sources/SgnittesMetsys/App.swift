@@ -199,7 +199,7 @@ struct SettingsWindow: View {
             VStack(spacing: 16) {
                 SettingIcon(symbol: "gearshape.2.fill", color: .indigo, size: 64)
                 Text("SgnittesMetsys").font(.title.bold())
-                Text("0.6 • Independent settings experiment").foregroundStyle(.secondary)
+                Text("0.7 • Independent settings experiment").foregroundStyle(.secondary)
                 Text("Not Apple System Settings. No account credentials are collected. Unimplemented controls are explicitly labeled.")
                     .multilineTextAlignment(.center)
                 Button("Done") { showAbout = false }.keyboardShortcut(.defaultAction)
@@ -330,30 +330,20 @@ struct SettingsWindow: View {
         case ("Trackpad", _): PointerPage(trackpad: true)
         case ("Accessibility", "Display"), ("Accessibility", "Motion"): AccessibilityPage()
         case ("Printers & Scanners", "Printers"): PrintersPage()
-        case ("General", "About"): AboutMacPage()
-        case ("General", "Storage"): StoragePage()
-        case ("General", "Date & Time"):
-            TimelineView(.periodic(from: .now, by: 1)) { _ in
-            SettingsCard {
-                InfoRow(label: "Date and time", value: Date.now.formatted(date: .abbreviated, time: .shortened))
-                Divider()
-                InfoRow(label: "Time zone", value: TimeZone.current.identifier)
-            }
-            }
-            NativeFallback(title: child)
-        case ("General", "Language & Region"):
-            SettingsCard {
-                InfoRow(label: "Language", value: Locale.preferredLanguages.first ?? "Unknown")
-                Divider()
-                InfoRow(label: "Region", value: Locale.current.region?.identifier ?? "Unknown")
-                Divider()
-                InfoRow(label: "Calendar", value: String(describing: Calendar.current.identifier))
-                Divider()
-                InfoRow(label: "Temperature", value: Locale.current.measurementSystem == .us ? "Fahrenheit" : "Celsius")
-                Divider()
-                InfoRow(label: "Measurement system", value: Locale.current.measurementSystem == .metric ? "Metric" : (Locale.current.measurementSystem == .us ? "US" : "UK"))
-            }
-            NativeFallback(title: child)
+        case ("General", "About"): GeneralAboutPage()
+        case ("General", "Storage"): GeneralStoragePage()
+        case ("General", "Date & Time"): GeneralDatePage()
+        case ("General", "Language & Region"): GeneralLocalePage()
+        case ("General", "Software Update"): GeneralUpdatePage()
+        case ("General", "AppleCare & Warranty"): GeneralWarrantyPage()
+        case ("General", "AirDrop & Continuity"): GeneralContinuityPage()
+        case ("General", "AutoFill & Passwords"): GeneralAutofillPage()
+        case ("General", "Login Items & Extensions"): GeneralLoginPage()
+        case ("General", "Sharing"): GeneralSharingPage()
+        case ("General", "Startup Disk"): GeneralStartupPage()
+        case ("General", "Time Machine"): GeneralBackupPage()
+        case ("General", "Transfer or Reset"): GeneralTransferPage()
+        case ("General", "Device Management"): GeneralManagementPage()
         default:
             NativeFallback(title: child)
         }
@@ -369,6 +359,11 @@ struct SettingsWindow: View {
         case "Language & Region": return "globe"
         case "Time Machine": return "clock.arrow.circlepath"
         case "Sharing": return "square.and.arrow.up"
+        case "AirDrop & Continuity": return "antenna.radiowaves.left.and.right"
+        case "AutoFill & Passwords": return "key.horizontal"
+        case "Login Items & Extensions": return "puzzlepiece.extension"
+        case "Transfer or Reset": return "arrow.left.arrow.right"
+        case "Device Management": return "gearshape.2"
         case "Startup Disk": return "internaldrive.fill"
         default: return "gearshape"
         }

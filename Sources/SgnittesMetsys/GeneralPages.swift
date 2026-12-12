@@ -8,13 +8,33 @@ struct GeneralNativeRow: View {
     let title: String
     var detail: String = "Manage in Apple System Settings"
     var body: some View {
-        HStack(alignment: .center, spacing: 10) {
-            VStack(alignment: .leading, spacing: 3) {
+        switch title {
+        case "Allow Handoff between this Mac and your iCloud devices", "AirPlay Receiver", "AutoFill Passwords and Passkeys", "Set time and date automatically", "Set time zone automatically using your current location", "Screen Sharing", "File Sharing", "Media Sharing", "Content Caching", "Printer Sharing", "Remote Login", "Remote Management", "Remote Apple Events", "Internet Sharing", "Bluetooth Sharing":
+            DisabledSwitch(label: title)
+        case "AirDrop":
+            DisabledChoice(label: title, options: ["No One", "Contacts Only", "Everyone"])
+        case "Allow AirPlay for":
+            DisabledChoice(label: title, options: ["Current User", "Anyone on the Same Network", "Everyone"])
+        case "Source":
+            HStack { Text(title); Spacer(); TextField("", text: .constant("")).frame(width: 165).disabled(true) }
+        case "Automatic Updates", "Beta Updates", "AutoFill From", "Verification Codes", "App-specific languages", "Login Items", "Background Items", "Backup Disks", "Profiles":
+            HStack {
                 Text(title)
-                Text(detail).font(.caption).foregroundStyle(.secondary)
-            }
-            Spacer()
-            NativeSettingsButton(label: "Open…")
+                Spacer()
+                Button("…") {}.disabled(true)
+            }.help(detail)
+        case "Migration Assistant", "Erase All Content and Settings", "Optimize Storage", "Empty Trash Automatically":
+            HStack {
+                Text(title)
+                Spacer()
+                Button(title == "Optimize Storage" ? "Optimize…" : title == "Empty Trash Automatically" ? "Turn On…" : "Open…") {}.disabled(true)
+            }.help(detail)
+        default:
+            HStack {
+                Text(title)
+                Spacer()
+                Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+            }.foregroundStyle(.secondary).help(detail)
         }
     }
 }
@@ -309,9 +329,9 @@ struct GeneralDatePage: View {
                 Divider()
                 InfoRow(label: "Time zone", value: zone.localizedName(for: zone.isDaylightSavingTime(for: now) ? .daylightSaving : .standard, locale: .current) ?? zone.identifier)
                 Divider()
-                InfoRow(label: "Closest city (zone identifier)", value: zone.identifier)
+                InfoRow(label: "Closest city", value: zone.identifier.split(separator: "/").last.map { String($0).replacingOccurrences(of: "_", with: " ") } ?? zone.identifier)
                 Divider()
-                InfoRow(label: "GMT offset", value: zone.abbreviation(for: now) ?? "Unavailable")
+                InfoRow(label: "GMT offset", value: zone.identifier == "GMT" ? "GMT" : String(format: "GMT%@%02d:%02d", zone.secondsFromGMT(for: now) < 0 ? "−" : "+", abs(zone.secondsFromGMT(for: now)) / 3600, (abs(zone.secondsFromGMT(for: now)) % 3600) / 60))
             }
         }
         NativeFallback(title: "Date & Time")

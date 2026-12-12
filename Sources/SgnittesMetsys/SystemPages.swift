@@ -86,7 +86,7 @@ struct SoundPage: View {
     var body: some View {
         Text("Sound Effects").font(.headline).padding(.leading, 4)
         SettingsCard {
-            UnimplementedRow(label: "Alert sound")
+            DisabledChoice(label: "Alert sound", options: ["System default"])
             Divider()
             DevicePicker(label: "Play sound effects through", devices: outputDevices, selected: SoundHardware.defaultDevice(kAudioHardwarePropertyDefaultSystemOutputDevice), change: { select($0, kAudioHardwarePropertyDefaultSystemOutputDevice) })
         }
@@ -143,7 +143,7 @@ struct SoundPage: View {
                 } else {
                     Text("This device does not expose a master input gain control.").foregroundStyle(.secondary)
                 }
-                UnimplementedRow(label: "Input level")
+                DisabledSlider(label: "Input level")
             }
         }
         if !error.isEmpty { Text(error).foregroundStyle(.red) }
@@ -229,12 +229,12 @@ struct WallpaperPage: View {
                 Spacer(minLength: 0)
             }
             Divider()
-            UnimplementedRow(label: "Show on all Spaces")
+            DisabledSwitch(label: "Show on all Spaces")
         }
         SettingsCard {
-            UnimplementedRow(label: "Screen Saver")
+            DisabledAction(label: "Screen Saver…")
             Divider()
-            UnimplementedRow(label: "Clock Appearance")
+            DisabledAction(label: "Clock Appearance…")
         }
         if !error.isEmpty { Text(error).foregroundStyle(.red).font(.caption) }
         Text("Dynamic Wallpapers").font(.headline)
@@ -464,13 +464,13 @@ struct DisplayPage: View {
                 }
             }
             SettingsCard {
-                UnimplementedRow(label: "Brightness")
+                DisabledSlider(label: "Brightness")
                 Divider()
-                UnimplementedRow(label: "Automatically adjust brightness")
+                DisabledSwitch(label: "Automatically adjust brightness")
                 Divider()
-                UnimplementedRow(label: "True Tone")
+                DisabledSwitch(label: "True Tone")
                 Divider()
-                UnimplementedRow(label: "Night Shift")
+                DisabledAction(label: "Night Shift…")
             }
         }
         NativeFallback(title: "display configuration")
@@ -549,32 +549,23 @@ struct AppearancePage: View {
         if !error.isEmpty { Text(error).font(.caption).foregroundStyle(.red) }
         Text("Theme").font(.headline).padding(.leading, 4)
         SettingsCard {
-            HStack {
-                Text("Color")
-                Spacer()
-                HStack(spacing: 5) {
-                    Circle().fill(AngularGradient(colors: [.red, .yellow, .green, .blue, .purple, .red], center: .center)).frame(width: 17, height: 17)
-                    ForEach(themes.indices, id: \.self) { index in
-                        Circle().fill(themes[index]).frame(width: 17, height: 17)
-                    }
-                }.accessibilityLabel("Color choices not implemented")
-            }
+            AccentChoiceRow()
             Divider()
             HighlightColorRow()
             Divider()
-            UnimplementedRow(label: "Icon & widget style")
+            DisabledChoice(label: "Icon & widget style", options: ["Default", "Dark", "Clear", "Tinted"])
             Divider()
-            UnimplementedRow(label: "Folder color")
+            DisabledChoice(label: "Folder color", options: ["Default"])
         }
         SettingsCard {
-            UnimplementedRow(label: "Sidebar icon size")
+            OrdinaryPreferenceRow(label: "Sidebar icon size", preference: .sidebarSize)
             Divider()
-            UnimplementedRow(label: "Tint window background with wallpaper color")
+            DisabledSwitch(label: "Tint window background with wallpaper color")
         }
         SettingsCard {
-            InfoRow(label: "Show scroll bars", value: NSScroller.preferredScrollerStyle == .overlay ? "Overlay" : "Always visible")
+            OrdinaryPreferenceRow(label: "Show scroll bars", preference: .scrollBars)
             Divider()
-            ScrollActionRow()
+            OrdinaryPreferenceRow(label: "Click in the scroll bar to", preference: .scrollClick)
         }
         NativeFallback(title: "appearance settings")
     }
@@ -689,9 +680,9 @@ struct WiFiPage: View {
                 HStack { Spacer(); NativeSettingsButton(label: "Other…") }
             }
             SettingsCard {
-                UnimplementedRow(label: "Ask to join networks")
+                DisabledChoice(label: "Ask to join networks", options: ["Off","Ask"])
                 Divider()
-                UnimplementedRow(label: "Ask to join hotspots")
+                DisabledChoice(label: "Ask to join hotspots", options: ["Never","Ask to Join","Automatic"])
             }
             HStack { Spacer(); NativeSettingsButton(label: "Advanced…") }
         }

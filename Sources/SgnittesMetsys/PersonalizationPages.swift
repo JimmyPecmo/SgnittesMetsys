@@ -37,9 +37,7 @@ struct DockPage: View {
                 Spacer()
                 Button(loaded ? "Refresh" : "Read Dock Settings") { refresh() }
             }
-            if !loaded {
-                Text("Read current Dock preferences first. macOS may ask for permission to use System Events. If permission is unavailable, use Apple System Settings.").font(.caption).foregroundStyle(.secondary)
-            } else {
+            Group {
                 HStack {
                     Text("Size")
                     Spacer()
@@ -50,25 +48,27 @@ struct DockPage: View {
                 }
                 Divider()
                 Toggle("Magnification", isOn: Binding(get: { magnification }, set: { write("magnification", $0 ? "true" : "false") })).toggleStyle(.switch)
-                if magnification {
-                    Slider(value: $magnificationSize, in: 0...1, onEditingChanged: { if !$0 { write("magnification size", String(format: "%.4f", locale: Locale(identifier: "en_US_POSIX"), magnificationSize)) } })
+                HStack {
+                    Text("Magnification size")
+                    Spacer()
+                    Slider(value: $magnificationSize, in: 0...1, onEditingChanged: { if !$0 { write("magnification size", String(format: "%.4f", locale: Locale(identifier: "en_US_POSIX"), magnificationSize)) } }).frame(maxWidth: 190).disabled(!magnification)
                 }
                 Divider()
                 Toggle("Automatically hide and show the Dock", isOn: Binding(get: { autohide }, set: { write("autohide", $0 ? "true" : "false") })).toggleStyle(.switch)
                 Divider()
                 Toggle("Animate opening applications", isOn: Binding(get: { animate }, set: { write("animate", $0 ? "true" : "false") })).toggleStyle(.switch)
-            }
+            }.disabled(!loaded)
             if !error.isEmpty { Text(error).foregroundStyle(.red).font(.caption) }
         }
         SettingsCard {
             if let position {
-                Picker("Position on screen", selection: Binding(get: { position }, set: { write("location", $0) })) {
+                Picker("Position on screen", selection: Binding(get: { position }, set: { write("screen edge", $0) })) {
                     Text("Left").tag("left")
                     Text("Bottom").tag("bottom")
                     Text("Right").tag("right")
                 }
             } else {
-                InfoRow(label: "Position on screen", value: loaded ? "Unavailable" : "Read Dock Settings")
+                DisabledChoice(label: "Position on screen", options: ["Left", "Bottom", "Right"])
             }
             Divider()
             if let minimizeEffect {
@@ -77,30 +77,30 @@ struct DockPage: View {
                     Text("Scale effect").tag("scale")
                 }
             } else {
-                InfoRow(label: "Minimize windows using", value: loaded ? "Unavailable" : "Read Dock Settings")
+                DisabledChoice(label: "Minimize windows using", options: ["Genie effect", "Scale effect"])
             }
             Divider()
-            TitlebarActionRow()
+            OrdinaryPreferenceRow(label: "Window title bar double-click action", preference: .titlebar)
             Divider()
-            UnimplementedRow(label: "Minimize windows into application icon")
+            DisabledSwitch(label: "Minimize windows into application icon")
             Divider()
-            UnimplementedRow(label: "Show indicators for open applications")
+            DisabledSwitch(label: "Show indicators for open applications")
             Divider()
-            UnimplementedRow(label: "Show suggested and recent apps in Dock")
+            DisabledSwitch(label: "Show suggested and recent apps in Dock")
         }
         Text("Desktop & Stage Manager").font(.headline).padding(.leading, 4)
         SettingsCard {
-            UnimplementedRow(label: "Show items")
+            DisabledChoice(label: "Show items", options: ["On Desktop","In Stage Manager"])
             Divider()
-            UnimplementedRow(label: "Show Desktop")
+            DisabledChoice(label: "Show Desktop", options: ["Always","Only in Stage Manager"])
             Divider()
-            UnimplementedRow(label: "Stage Manager")
+            DisabledSwitch(label: "Stage Manager")
         }
         Text("Widgets").font(.headline).padding(.leading, 4)
         SettingsCard {
-            UnimplementedRow(label: "Show Widgets")
+            DisabledChoice(label: "Show Widgets", options: ["On Desktop","In Stage Manager"])
             Divider()
-            UnimplementedRow(label: "Widget style")
+            DisabledChoice(label: "Widget style", options: ["Automatic","Monochrome","Full-color"])
         }
         Text("Windows").font(.headline).padding(.leading, 4)
         SettingsCard {
@@ -108,9 +108,9 @@ struct DockPage: View {
         }
         Text("Mission Control").font(.headline).padding(.leading, 4)
         SettingsCard {
-            UnimplementedRow(label: "Automatically rearrange Spaces")
+            DisabledSwitch(label: "Automatically rearrange Spaces")
             Divider()
-            UnimplementedRow(label: "Group windows by application")
+            DisabledSwitch(label: "Group windows by application")
         }
         NativeFallback(title: "other desktop and Dock settings")
     }
@@ -137,13 +137,15 @@ struct DockPage: View {
             autohide = result.atIndex(4)?.booleanValue ?? false
             animate = result.atIndex(5)?.booleanValue ?? false
             loaded = true
-            let rawPosition = try? PersonalizationScript.run("tell application id \"com.apple.systemevents\" to get location of dock preferences as text").stringValue
+            let rawPosition = try? PersonalizationScript.run("tell application id \"com.apple.systemevents\" to get screen edge of dock preferences as text").stringValue
             position = ["left", "bottom", "right"].contains(rawPosition ?? "") ? rawPosition : nil
             let rawEffect = try? PersonalizationScript.run("tell application id \"com.apple.systemevents\" to get minimize effect of dock preferences as text").stringValue
             minimizeEffect = ["genie", "scale"].contains(rawEffect ?? "") ? rawEffect : nil
             error = ""
         } catch let problem {
             loaded = false
+            position = nil
+            minimizeEffect = nil
             error = problem.localizedDescription
         }
     }
@@ -155,7 +157,7 @@ struct DockPage: View {
             valid = Double(value).map { (0...1).contains($0) } ?? false
         case "autohide", "animate", "magnification":
             valid = ["true", "false"].contains(value)
-        case "location":
+        case "screen edge":
             valid = ["left", "bottom", "right"].contains(value)
         case "minimize effect":
             valid = ["genie", "scale"].contains(value)
@@ -166,6 +168,18 @@ struct DockPage: View {
         do {
             _ = try PersonalizationScript.run("tell application id \"com.apple.systemevents\" to tell dock preferences to set \(property) to \(value)")
             refresh()
+            if loaded {
+                let actual: String?
+                switch property {
+                case "screen edge": actual = position
+                case "minimize effect": actual = minimizeEffect
+                case "autohide": actual = autohide ? "true" : "false"
+                case "animate": actual = animate ? "true" : "false"
+                case "magnification": actual = magnification ? "true" : "false"
+                default: actual = nil
+                }
+                if let actual, actual != value { error = "macOS did not report the requested value." }
+            }
         } catch let problem {
             let message = problem.localizedDescription
             refresh()
@@ -355,24 +369,24 @@ struct KeyboardPage: View {
             }
         }
         SettingsCard {
-            UnimplementedRow(label: "Adjust keyboard brightness in low light")
+            DisabledSwitch(label: "Adjust keyboard brightness in low light")
             Divider()
-            UnimplementedRow(label: "Keyboard brightness")
+            DisabledSlider(label: "Keyboard brightness")
             Divider()
-            UnimplementedRow(label: "Turn keyboard backlight off after inactivity")
+            DisabledChoice(label: "Turn keyboard backlight off after inactivity", options: ["Never","5 seconds","10 seconds","30 seconds","1 minute","5 minutes"])
             Divider()
-            UnimplementedRow(label: "Press 🌐 key to")
+            DisabledChoice(label: "Press 🌐 key to", options: ["Change Input Source","Show Emoji & Symbols","Start Dictation","Do Nothing"])
             Divider()
-            UnimplementedRow(label: "Keyboard Shortcuts…")
+            DisabledAction(label: "Keyboard Shortcuts…")
         }
         Text("Text Input").font(.headline)
         SettingsCard {
             InfoRow(label: "Input sources (preferred languages)", value: Locale.preferredLanguages.joined(separator: ", "))
             Divider()
-            UnimplementedRow(label: "Text Replacements…")
+            DisabledAction(label: "Text Replacements…")
         }
         Text("Dictation").font(.headline)
-        SettingsCard { UnimplementedRow(label: "Dictation") }
+        SettingsCard { DisabledSwitch(label: "Dictation") }
         NativeFallback(title: "keyboard settings")
     }
 }

@@ -2,7 +2,7 @@
 
 SystemSettings, backwards. An independent native macOS settings reconstruction experiment, targeting the macOS 27 Golden Gate interface. Not an Apple product or a replacement for protected system services.
 
-## Current milestone — 0.8.0
+## Current milestone — 0.9.0
 
 - 0.1.0 successfully compiled and packaged in GitHub Actions. 0.2.0 adds experimental system appearance and Dock controls (explicit macOS authorization), direct subpage search, and read-only battery, printer, network and keyboard views.
 - Native SwiftUI split-view, grouped sidebar, SF Symbol icons, search by pane and child name, back/forward navigation.
@@ -23,6 +23,8 @@ v0.6.0 starts a sequential sidebar review. The first six pages have revised layo
 v0.7.0 is the ordered General review: dedicated pages for all fourteen General entries, enhanced About, measured storage and mounted volumes, locale and time information, current installed OS/build, computer name and current startup volume. Protected or unsupported settings use clearly identified native handoffs. Storage categories and backup history are not fabricated. See [General checklist](docs/GENERAL_CHECKLIST.md).
 
 v0.8.0 rebuilds Accessibility with 23 individually routed submenus and native disabled control shapes instead of generic handoff rows. Caption preference uses public MediaAccessibility APIs; display state is read-only; VoiceOver Utility launches when available. Unknown disabled values are illustrative. Full visual matching is not verified. See [Accessibility review](docs/ACCESSIBILITY_CHECKLIST.md).
+
+v0.9.0 corrects Dock scripting terminology, adds saved-and-read-back ordinary appearance preference controls, restores native disabled control shapes across prior pages, and fixes route identity and GMT offset. Preference keys are established but not a documented macOS 27 settings API; apps may need reopening. Managed settings are not written. See [corrective audit](docs/V09_AUDIT.md).
 
 ## Build
 

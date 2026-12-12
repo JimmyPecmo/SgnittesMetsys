@@ -12,7 +12,7 @@ Review each pane top-to-bottom. A pass does not mean pixel-perfect or runtime ve
 | 6 | Battery | v0.6 charge/time/power status; history not implemented; native options |
 | 7 | General | v0.7 first pass across all fourteen subpages; see GENERAL_CHECKLIST.md |
 | 8 | Accessibility | v0.8 first pass: 23 routed pages; control shapes, caption preference and read-only state; visual verification pending |
-| 9 | Appearance | Next ordered review |
+| 9 | Appearance | Next ordered review after corrective pass |
 | 10 | Desktop & Dock | Pending ordered review |
 | 11 | Displays | Pending ordered review |
 | 12 | Menu Bar | Pending ordered review |

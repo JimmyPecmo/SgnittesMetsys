@@ -95,3 +95,7 @@ All fourteen existing General entries now route to dedicated views. Read-only ha
 ## v0.8.0 — Accessibility
 
 23 routed submenus based on Apple’s published category inventory. Actual switches, menus, sliders, checkboxes and buttons are rendered disabled where unavailable, rather than replacing individual settings with generic native-app links. Display and Motion use live read-only NSWorkspace values; caption preference is writable via MediaAccessibility, read back after change. VoiceOver Utility launch is implemented. Some sources were inaccessible, and secondary option lists, grouping, conditional visibility and geometry remain approximate. No microphone, screen, input capture, UI scripting, or security changes. See [Accessibility checklist](ACCESSIBILITY_CHECKLIST.md).
+
+## v0.9.0 corrective pass
+
+Five ordinary current-user preference controls (scroll visibility/click, sidebar size, accent color, titlebar double-click) use a fixed allowlist, management checks and saved-value readback. No privileged writes, arbitrary preference keys, process restarts or permission bypass. Dock `screen edge` terminology corrected; controls remain visible when unavailable. Previously generic rows in General, Appearance, Dock, Wallpaper, Displays, Keyboard, Mouse and Trackpad now use native disabled controls as appropriate. Route identity and actual GMT offset corrected. Exact physical UI comparison, unknown preferences and later sidebar panes remain outstanding. See V09_AUDIT.md.

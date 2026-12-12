@@ -138,37 +138,37 @@ struct PointerPage: View {
         }
         SettingsCard {
             if !trackpad || tab == "Point & Click" {
-                UnimplementedRow(label: "Tracking speed")
+                DisabledSlider(label: "Tracking speed")
                 Divider()
-                UnimplementedRow(label: "Secondary click")
+                DisabledChoice(label: "Secondary click", options: ["Off","Click Right Side","Click Left Side"])
                 if trackpad {
                     Divider()
-                    UnimplementedRow(label: "Tap to click")
+                    DisabledSwitch(label: "Tap to click")
                     Divider()
-                    UnimplementedRow(label: "Force Click and haptic feedback")
+                    DisabledSwitch(label: "Force Click and haptic feedback")
                 }
             } else if tab == "Scroll & Zoom" {
-                UnimplementedRow(label: "Natural scrolling")
+                DisabledSwitch(label: "Natural scrolling")
                 Divider()
-                UnimplementedRow(label: "Zoom in or out")
+                DisabledSwitch(label: "Zoom in or out")
                 Divider()
-                UnimplementedRow(label: "Smart zoom")
+                DisabledSwitch(label: "Smart zoom")
                 Divider()
-                UnimplementedRow(label: "Rotate")
+                DisabledSwitch(label: "Rotate")
             } else {
-                UnimplementedRow(label: "Swipe between pages")
+                DisabledChoice(label: "Swipe between pages", options: ["Off","Scroll Left or Right with Two Fingers","Swipe with Three Fingers"])
                 Divider()
-                UnimplementedRow(label: "Swipe between full-screen applications")
+                DisabledChoice(label: "Swipe between full-screen applications", options: ["Off","Swipe Left or Right with Three Fingers","Swipe Left or Right with Four Fingers"])
                 Divider()
-                UnimplementedRow(label: "Mission Control")
+                DisabledSwitch(label: "Mission Control")
                 Divider()
-                UnimplementedRow(label: "App Exposé")
+                DisabledSwitch(label: "App Exposé")
             }
             if !trackpad {
                 Divider()
-                UnimplementedRow(label: "Natural scrolling")
+                DisabledSwitch(label: "Natural scrolling")
                 Divider()
-                UnimplementedRow(label: "Smart zoom")
+                DisabledSwitch(label: "Smart zoom")
             }
         }
         NativeFallback(title: trackpad ? "trackpad" : "mouse")

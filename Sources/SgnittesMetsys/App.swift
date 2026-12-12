@@ -1,0 +1,365 @@
+import SwiftUI
+import AppKit
+
+@main
+struct SgnittesMetsysApp: App {
+    var body: some Scene {
+        WindowGroup("SgnittesMetsys") {
+            SettingsWindow()
+                .frame(minWidth: 690, minHeight: 510)
+        }
+        .defaultSize(width: 760, height: 660)
+        .windowResizability(.contentMinSize)
+    }
+}
+
+struct Pane: Identifiable, Hashable {
+    let title: String
+    let symbol: String
+    let tint: String
+    let group: Int
+    let children: [String]
+    var id: String { title }
+
+    init(_ title: String, _ symbol: String, _ tint: String, _ group: Int, _ children: [String] = []) {
+        self.title = title
+        self.symbol = symbol
+        self.tint = tint
+        self.group = group
+        self.children = children
+    }
+
+    var color: Color {
+        switch tint {
+        case "blue": return .blue
+        case "green": return .green
+        case "red": return .red
+        case "purple": return .purple
+        case "orange": return .orange
+        case "pink": return .pink
+        case "teal": return .teal
+        default: return .gray
+        }
+    }
+}
+
+let panes: [Pane] = [
+    .init("Apple Account", "person.crop.circle", "gray", 0),
+    .init("Wi-Fi", "wifi", "blue", 1, ["Known Networks", "Advanced"]),
+    .init("Bluetooth", "bolt.horizontal", "blue", 1),
+    .init("Network", "network", "blue", 1),
+    .init("VPN", "lock.shield", "blue", 1),
+    .init("Battery", "battery.100", "green", 1, ["Battery Health", "Options"]),
+    .init("General", "gearshape", "gray", 2, ["About", "Software Update", "Storage", "AppleCare & Warranty", "AirDrop & Handoff", "AutoFill & Passwords", "Date & Time", "Language & Region", "Login Items & Extensions", "Sharing", "Startup Disk", "Time Machine", "Device Management"]),
+    .init("Accessibility", "accessibility", "blue", 2, ["VoiceOver", "Zoom", "Display", "Spoken Content", "Hearing", "Motor"]),
+    .init("Appearance", "circle.lefthalf.filled", "gray", 2, ["Appearance", "Color", "Icon & Widget Style", "Liquid Glass"]),
+    .init("Menu Bar", "menubar.rectangle", "gray", 2),
+    .init("Apple Intelligence & Siri", "sparkles", "purple", 2),
+    .init("Desktop & Dock", "dock.rectangle", "gray", 2, ["Dock", "Desktop & Stage Manager", "Windows", "Mission Control"]),
+    .init("Displays", "display", "blue", 2, ["Resolution", "Refresh Rate", "Night Shift"]),
+    .init("Spotlight", "magnifyingglass", "blue", 2),
+    .init("Wallpaper", "photo", "teal", 2, ["Desktop Pictures", "Choose Photo"]),
+    .init("Notifications", "bell.badge.fill", "red", 3),
+    .init("Sound", "speaker.wave.2.fill", "red", 3, ["Sound Effects", "Output", "Input", "Output Volume", "Mute"]),
+    .init("Focus", "moon.fill", "purple", 3),
+    .init("Screen Time", "hourglass", "purple", 3),
+    .init("Lock Screen", "lock.rectangle", "gray", 4),
+    .init("Privacy & Security", "hand.raised.fill", "blue", 4),
+    .init("Touch ID & Password", "touchid", "red", 4),
+    .init("Users & Groups", "person.2.fill", "gray", 4),
+    .init("Internet Accounts", "at", "blue", 4),
+    .init("Game Center", "gamecontroller.fill", "purple", 4),
+    .init("Wallet & Apple Pay", "wallet.bifold", "gray", 4),
+    .init("Keyboard", "keyboard", "gray", 5),
+    .init("Mouse", "computermouse", "gray", 5),
+    .init("Trackpad", "trackpad", "gray", 5),
+    .init("Printers & Scanners", "printer.fill", "gray", 5)
+]
+
+struct Route: Equatable {
+    var pane: String
+    var child: String? = nil
+}
+
+struct SettingsWindow: View {
+    @State private var query = ""
+    @State private var selection: String? = "General"
+    @State private var route = Route(pane: "General")
+    @State private var back: [Route] = []
+    @State private var forward: [Route] = []
+    @State private var syncing = false
+    @State private var showAbout = false
+
+    var selectedPane: Pane { panes.first { $0.title == route.pane } ?? panes[6] }
+    var filtered: [Pane] {
+        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return panes }
+        return panes.filter { pane in
+            ([pane.title] + pane.children).contains { $0.localizedCaseInsensitiveContains(query) }
+        }
+    }
+
+    var body: some View {
+        NavigationSplitView {
+            VStack(spacing: 7) {
+                HStack(spacing: 6) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    TextField("Search", text: $query).textFieldStyle(.plain)
+                    if !query.isEmpty {
+                        Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
+                            .buttonStyle(.plain).foregroundStyle(.secondary)
+                            .accessibilityLabel("Clear search")
+                    }
+                }
+                .padding(7)
+                .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
+                .padding(.horizontal, 12)
+                .padding(.top, 6)
+
+                List(selection: $selection) {
+                    ForEach(0..<6, id: \.self) { group in
+                        let items = filtered.filter { $0.group == group }
+                        if !items.isEmpty {
+                            Section {
+                                ForEach(items) { pane in
+                                    HStack(spacing: 8) {
+                                        SettingIcon(symbol: pane.symbol, color: pane.color, size: pane.group == 0 ? 36 : 23)
+                                        if pane.group == 0 {
+                                            VStack(alignment: .leading, spacing: 2) {
+                                                Text(pane.title).fontWeight(.medium)
+                                                Text("Account settings").font(.caption).foregroundStyle(.secondary)
+                                            }
+                                        } else {
+                                            Text(pane.title).lineLimit(1)
+                                        }
+                                    }
+                                    .padding(.vertical, 2)
+                                    .tag(pane.id)
+                                }
+                            }
+                        }
+                    }
+                }
+                .listStyle(.sidebar)
+                if filtered.isEmpty {
+                    Text("No matching settings").font(.caption).foregroundStyle(.secondary).padding()
+                }
+            }
+            .navigationSplitViewColumnWidth(min: 220, ideal: 235, max: 285)
+        } detail: {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if let child = route.child {
+                        childPage(child)
+                    } else {
+                        page(selectedPane)
+                    }
+                    Spacer(minLength: 24)
+                }
+                .padding(22)
+                .frame(maxWidth: 680)
+                .frame(maxWidth: .infinity)
+            }
+            .background(Color(nsColor: .windowBackgroundColor))
+            .navigationTitle(route.child ?? route.pane)
+            .toolbar {
+                ToolbarItemGroup(placement: .navigation) {
+                    Button { goBack() } label: { Image(systemName: "chevron.left") }
+                        .disabled(back.isEmpty).help("Back")
+                    Button { goForward() } label: { Image(systemName: "chevron.right") }
+                        .disabled(forward.isEmpty).help("Forward")
+                }
+                ToolbarItem(placement: .automatic) {
+                    Button { showAbout = true } label: { Image(systemName: "info.circle") }
+                        .help("About SgnittesMetsys")
+                }
+            }
+        }
+        .navigationSplitViewStyle(.balanced)
+        .onChange(of: selection) { _, value in
+            guard let value, value != route.pane else { return }
+            navigate(Route(pane: value))
+        }
+        .sheet(isPresented: $showAbout) {
+            VStack(spacing: 16) {
+                SettingIcon(symbol: "gearshape.2.fill", color: .indigo, size: 64)
+                Text("SgnittesMetsys").font(.title.bold())
+                Text("0.1 • Independent settings experiment").foregroundStyle(.secondary)
+                Text("Not Apple System Settings. No account credentials are collected. Unimplemented controls are explicitly labeled.")
+                    .multilineTextAlignment(.center)
+                Button("Done") { showAbout = false }.keyboardShortcut(.defaultAction)
+            }.padding(30).frame(width: 370)
+        }
+    }
+
+    private func navigate(_ next: Route) {
+        guard route != next else { return }
+        back.append(route)
+        forward.removeAll()
+        route = next
+        selection = next.pane
+    }
+
+    private func goBack() {
+        guard let previous = back.popLast() else { return }
+        forward.append(route)
+        route = previous
+        selection = previous.pane
+    }
+
+    private func goForward() {
+        guard let next = forward.popLast() else { return }
+        back.append(route)
+        route = next
+        selection = next.pane
+    }
+
+    @ViewBuilder private func page(_ pane: Pane) -> some View {
+        switch pane.title {
+        case "General":
+            PaneIntro(pane: pane, description: "Manage information and general preferences for your Mac.")
+            SettingsCard {
+                ForEach(pane.children, id: \.self) { child in
+                    Button {
+                        navigate(Route(pane: pane.title, child: child))
+                    } label: {
+                        HStack {
+                            SettingIcon(symbol: childSymbol(child), color: .gray, size: 25)
+                            Text(child)
+                            Spacer()
+                            Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                        }.contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                    if child != pane.children.last { Divider() }
+                }
+            }
+        case "Sound": SoundPage()
+        case "Wallpaper": WallpaperPage()
+        case "Displays": DisplayPage()
+        case "Accessibility": AccessibilityPage()
+        case "Appearance": AppearancePage()
+        case "Wi-Fi": WiFiPage()
+        default:
+            PaneIntro(pane: pane, description: "This settings page is part of the initial navigation inventory.")
+            if !pane.children.isEmpty {
+                SettingsCard {
+                    ForEach(pane.children, id: \.self) { child in
+                        Button {
+                            navigate(Route(pane: pane.title, child: child))
+                        } label: {
+                            HStack { Text(child); Spacer(); Image(systemName: "chevron.right").foregroundStyle(.secondary) }
+                        }.buttonStyle(.plain)
+                        if child != pane.children.last { Divider() }
+                    }
+                }
+            }
+            NativeFallback(title: pane.title)
+        }
+    }
+
+    @ViewBuilder private func childPage(_ child: String) -> some View {
+        switch child {
+        case "About": AboutMacPage()
+        case "Storage": StoragePage()
+        case "Date & Time":
+            SettingsCard {
+                InfoRow(label: "Date and time", value: Date.now.formatted(date: .abbreviated, time: .shortened))
+                Divider()
+                InfoRow(label: "Time zone", value: TimeZone.current.identifier)
+            }
+            NativeFallback(title: child)
+        case "Language & Region":
+            SettingsCard {
+                InfoRow(label: "Language", value: Locale.preferredLanguages.first ?? "Unknown")
+                Divider()
+                InfoRow(label: "Region", value: Locale.current.region?.identifier ?? "Unknown")
+            }
+            NativeFallback(title: child)
+        default:
+            NativeFallback(title: child)
+        }
+    }
+
+    private func childSymbol(_ title: String) -> String {
+        switch title {
+        case "About": return "info.circle"
+        case "Software Update": return "arrow.triangle.2.circlepath"
+        case "Storage": return "internaldrive"
+        case "AppleCare & Warranty": return "checkmark.shield"
+        case "Date & Time": return "clock"
+        case "Language & Region": return "globe"
+        case "Time Machine": return "clock.arrow.circlepath"
+        case "Sharing": return "square.and.arrow.up"
+        case "Startup Disk": return "internaldrive.fill"
+        default: return "gearshape"
+        }
+    }
+}
+
+struct SettingIcon: View {
+    let symbol: String
+    let color: Color
+    let size: CGFloat
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.23)
+                .fill(LinearGradient(colors: [color.opacity(0.72), color], startPoint: .top, endPoint: .bottom))
+            Image(systemName: symbol)
+                .font(.system(size: size * 0.61, weight: .semibold))
+                .foregroundStyle(.white)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+struct PaneIntro: View {
+    let pane: Pane
+    let description: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SettingIcon(symbol: pane.symbol, color: pane.color, size: 46)
+            Text(pane.title).font(.title2.bold())
+            Text(description).font(.subheadline).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct SettingsCard<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) { content }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary, lineWidth: 0.6))
+    }
+}
+
+struct InfoRow: View {
+    let label: String
+    let value: String
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(label)
+            Spacer(minLength: 12)
+            Text(value).foregroundStyle(.secondary).textSelection(.enabled)
+                .multilineTextAlignment(.trailing)
+        }
+    }
+}
+
+struct NativeFallback: View {
+    let title: String
+    var body: some View {
+        SettingsCard {
+            Label("Not implemented in SgnittesMetsys yet", systemImage: "info.circle")
+                .font(.headline)
+            Text("Use the original System Settings to manage \(title). macOS permissions and restrictions remain in effect.")
+                .foregroundStyle(.secondary)
+            Button("Open Apple System Settings") {
+                NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/System Settings.app"))
+            }
+        }
+    }
+}

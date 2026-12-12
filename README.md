@@ -1,2 +1,29 @@
 # SgnittesMetsys
-Trying to perfectly recreate the System Settings app for MacOS 27
+
+SystemSettings, backwards. An independent native macOS settings reconstruction experiment, targeting the macOS 27 Golden Gate interface. Not an Apple product or a replacement for protected system services.
+
+## First milestone — 0.1.0
+
+- Native SwiftUI split-view, grouped sidebar, SF Symbol icons, search by pane and child name, back/forward navigation.
+- Real wallpaper selection through AppKit (main display; user confirmation).
+- Real output volume and mute through Core Audio **when the hardware exposes writable master properties**.
+- Read-only About, Storage, Displays, Accessibility, Appearance, Wi-Fi state, Date & Time, Language & Region.
+- Unimplemented pages clearly labeled; no simulated system switches.
+- Original application name, icon and bundle ID; no credential collection, telemetry, private frameworks, privilege escalation, or bypass of system restrictions.
+
+## Build
+
+Requires macOS 15+ and Swift 6 / Xcode command-line tools. Open Package.swift in Xcode to inspect the project, or run:
+
+```sh
+bash Scripts/build-app.sh
+open dist/SgnittesMetsys.app
+```
+
+The build script produces an ad-hoc signed local test app and ZIP. It is not Developer ID signed or notarized; distribution requires appropriate signing and notarization. Do not disable macOS security protections to run it.
+
+## Status
+
+This is a first implementation, not a pixel-perfect replica. Sidebar order and hardware-specific entries are provisional pending comparison against a real macOS 27 installation. The application uses ordinary public controls and follows the host system appearance; macOS 27-specific appearance controls have not been implemented. Actual Mac testing is required for all system writes.
+
+See [implementation inventory](docs/INVENTORY.md) for planned verification and documentation sources.

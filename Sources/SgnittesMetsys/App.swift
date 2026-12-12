@@ -51,7 +51,7 @@ let panes: [Pane] = [
     .init("VPN", "lock.shield", "blue", 1),
     .init("Battery", "battery.100", "green", 1, ["Battery Health", "Options"]),
     .init("General", "gearshape", "gray", 2, ["About", "Software Update", "Storage", "AppleCare & Warranty", "AirDrop & Continuity", "AutoFill & Passwords", "Date & Time", "Language & Region", "Login Items & Extensions", "Sharing", "Startup Disk", "Time Machine", "Transfer or Reset", "Device Management"]),
-    .init("Accessibility", "accessibility", "blue", 2, ["VoiceOver", "Zoom", "Display", "Motion", "Read & Speak", "Audio", "Captions", "Voice Control", "Keyboard", "Pointer Control", "Switch Control", "Live Speech", "Shortcut"]),
+    .init("Accessibility", "accessibility", "blue", 2, ["VoiceOver","Zoom","Hover Text","Display","Motion","Read & Speak","Audio Descriptions","Hearing Devices","Audio","RTT","Captions","Live Captions","Name Recognition","Voice Control","Keyboard","Pointer Control","Switch Control","Touch","Live Speech","Personal Voice","Vocal Shortcuts","Siri","Shortcut"]),
     .init("Appearance", "circle.lefthalf.filled", "gray", 2, ["Appearance", "Color", "Icon & Widget Style", "Liquid Glass"]),
     .init("Desktop & Dock", "dock.rectangle", "gray", 2, ["Dock", "Desktop & Stage Manager", "Windows", "Mission Control"]),
     .init("Displays", "display", "blue", 2, ["Resolution", "Refresh Rate", "Night Shift"]),
@@ -199,7 +199,7 @@ struct SettingsWindow: View {
             VStack(spacing: 16) {
                 SettingIcon(symbol: "gearshape.2.fill", color: .indigo, size: 64)
                 Text("SgnittesMetsys").font(.title.bold())
-                Text("0.7 • Independent settings experiment").foregroundStyle(.secondary)
+                Text("0.8 • Independent settings experiment").foregroundStyle(.secondary)
                 Text("Not Apple System Settings. No account credentials are collected. Unimplemented controls are explicitly labeled.")
                     .multilineTextAlignment(.center)
                 Button("Done") { showAbout = false }.keyboardShortcut(.defaultAction)
@@ -282,7 +282,7 @@ struct SettingsWindow: View {
         case "Wallpaper": WallpaperPage()
         case "Displays": DisplayPage()
         case "Accessibility":
-            AccessibilityIndex(open: { navigate(Route(pane: "Accessibility", child: $0)) })
+            DetailedAccessibilityIndex(open: { navigate(Route(pane: "Accessibility", child: $0)) })
         case "Appearance": AppearancePage()
         case "Apple Account": AccountOverviewPage()
         case "Wi-Fi": WiFiPage()
@@ -328,7 +328,7 @@ struct SettingsWindow: View {
         case ("Keyboard", "Key Repeat"), ("Keyboard", "Text Input"), ("Keyboard", "Dictation"): KeyboardPage()
         case ("Mouse", _): PointerPage(trackpad: false)
         case ("Trackpad", _): PointerPage(trackpad: true)
-        case ("Accessibility", "Display"), ("Accessibility", "Motion"): AccessibilityPage()
+        case ("Accessibility", _): DetailedAccessibilityPage(name: child)
         case ("Printers & Scanners", "Printers"): PrintersPage()
         case ("General", "About"): GeneralAboutPage()
         case ("General", "Storage"): GeneralStoragePage()

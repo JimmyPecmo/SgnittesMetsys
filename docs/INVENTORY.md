@@ -91,3 +91,7 @@ See [sidebar checklist](SIDEBAR_CHECKLIST.md). First pass: Apple Account, Wi-Fi,
 ## v0.7.0 — General review
 
 All fourteen existing General entries now route to dedicated views. Read-only hardware, OS/build, memory, displays, volume usage, installed version, date/time, region/format examples, computer name, local hostname and current startup volume are populated from the host. All Volumes sheet and System Report launch are functional. Remaining controls are explicitly marked as native handoffs; no changes to account, password, security, backup, startup or device management settings. No simulated update or backup state. See [General checklist](GENERAL_CHECKLIST.md). Layout is reference-based, not pixel-verified; real Mac tests pending.
+
+## v0.8.0 — Accessibility
+
+23 routed submenus based on Apple’s published category inventory. Actual switches, menus, sliders, checkboxes and buttons are rendered disabled where unavailable, rather than replacing individual settings with generic native-app links. Display and Motion use live read-only NSWorkspace values; caption preference is writable via MediaAccessibility, read back after change. VoiceOver Utility launch is implemented. Some sources were inaccessible, and secondary option lists, grouping, conditional visibility and geometry remain approximate. No microphone, screen, input capture, UI scripting, or security changes. See [Accessibility checklist](ACCESSIBILITY_CHECKLIST.md).

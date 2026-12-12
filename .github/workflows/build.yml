@@ -1,0 +1,35 @@
+name: Build macOS app
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          swift --version
+          sw_vers
+          xcodebuild -version
+      - name: Compile and package
+        run: bash Scripts/build-app.sh
+      - name: Validate app bundle
+        run: |
+          plutil -lint dist/SgnittesMetsys.app/Contents/Info.plist
+          codesign --verify --strict dist/SgnittesMetsys.app
+          test -s dist/SgnittesMetsys.zip
+      - name: Upload application
+        uses: actions/upload-artifact@v4
+        with:
+          name: SgnittesMetsys-macOS
+          path: dist/SgnittesMetsys.zip
+          if-no-files-found: error
+          retention-days: 14

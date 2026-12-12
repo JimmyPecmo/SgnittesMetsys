@@ -1,0 +1,208 @@
+import SwiftUI
+import AppKit
+import IOKit.ps
+import SystemConfiguration
+
+enum PersonalizationScript {
+    // Fixed commands for ordinary personalization only; no user-provided scripts.
+    static func run(_ source: String) throws -> NSAppleEventDescriptor {
+        guard let script = NSAppleScript(source: source) else {
+            throw NSError(domain: "SgnittesMetsys", code: 1, userInfo: [NSLocalizedDescriptionKey: "Could not create settings request."])
+        }
+        var error: NSDictionary?
+        let result = script.executeAndReturnError(&error)
+        if let error {
+            throw NSError(domain: "SgnittesMetsys", code: 2, userInfo: [NSLocalizedDescriptionKey: error["NSAppleScriptErrorMessage"] as? String ?? "macOS did not allow this request."])
+        }
+        return result
+    }
+}
+
+struct DockPage: View {
+    @State private var loaded = false
+    @State private var error = ""
+    @State private var size = 0.5
+    @State private var magnification = false
+    @State private var magnificationSize = 0.5
+    @State private var autohide = false
+    @State private var animate = false
+
+    var body: some View {
+        PaneIntro(pane: panes.first { $0.title == "Desktop & Dock" }!, description: "Personalize the Dock and desktop.")
+        SettingsCard {
+            HStack {
+                Text("Dock settings").font(.headline)
+                Spacer()
+                Button(loaded ? "Refresh" : "Read Dock Settings") { refresh() }
+            }
+            if !loaded {
+                Text("Read current Dock preferences first. macOS may ask for permission to use System Events. If permission is unavailable, use Apple System Settings.").font(.caption).foregroundStyle(.secondary)
+            } else {
+                HStack {
+                    Text("Size")
+                    Spacer()
+                    Text("Small").font(.caption).foregroundStyle(.secondary)
+                    Slider(value: $size, in: 0...1, onEditingChanged: { if !$0 { write("dock size", String(format: "%.4f", locale: Locale(identifier: "en_US_POSIX"), size)) } })
+                        .frame(maxWidth: 190)
+                    Text("Large").font(.caption).foregroundStyle(.secondary)
+                }
+                Divider()
+                Toggle("Magnification", isOn: Binding(get: { magnification }, set: { write("magnification", $0 ? "true" : "false") })).toggleStyle(.switch)
+                if magnification {
+                    Slider(value: $magnificationSize, in: 0...1, onEditingChanged: { if !$0 { write("magnification size", String(format: "%.4f", locale: Locale(identifier: "en_US_POSIX"), magnificationSize)) } })
+                }
+                Divider()
+                Toggle("Automatically hide and show the Dock", isOn: Binding(get: { autohide }, set: { write("autohide", $0 ? "true" : "false") })).toggleStyle(.switch)
+                Divider()
+                Toggle("Animate opening applications", isOn: Binding(get: { animate }, set: { write("animate", $0 ? "true" : "false") })).toggleStyle(.switch)
+            }
+            if !error.isEmpty { Text(error).foregroundStyle(.red).font(.caption) }
+        }
+        NativeFallback(title: "other desktop and Dock settings")
+    }
+
+    private func refresh() {
+        do {
+            let result = try PersonalizationScript.run("""
+            tell application id "com.apple.systemevents"
+                tell dock preferences
+                    return {dock size, magnification, magnification size, autohide, animate}
+                end tell
+            end tell
+            """)
+            guard result.numberOfItems == 5,
+                  let rawSize = result.atIndex(1)?.stringValue.flatMap(Double.init),
+                  let rawMagnificationSize = result.atIndex(3)?.stringValue.flatMap(Double.init) else {
+                loaded = false
+                error = "Dock preferences were returned in an unsupported format."
+                return
+            }
+            size = max(0, min(1, rawSize))
+            magnification = result.atIndex(2)?.booleanValue ?? false
+            magnificationSize = max(0, min(1, rawMagnificationSize))
+            autohide = result.atIndex(4)?.booleanValue ?? false
+            animate = result.atIndex(5)?.booleanValue ?? false
+            loaded = true
+            error = ""
+        } catch let problem {
+            loaded = false
+            error = problem.localizedDescription
+        }
+    }
+
+    private func write(_ property: String, _ value: String) {
+        let valid: Bool
+        switch property {
+        case "dock size", "magnification size":
+            valid = Double(value).map { (0...1).contains($0) } ?? false
+        case "autohide", "animate", "magnification":
+            valid = ["true", "false"].contains(value)
+        default:
+            valid = false
+        }
+        guard loaded && valid else { return }
+        do {
+            _ = try PersonalizationScript.run("tell application id \"com.apple.systemevents\" to tell dock preferences to set \(property) to \(value)")
+            refresh()
+        } catch let problem {
+            let message = problem.localizedDescription
+            refresh()
+            error = message
+        }
+    }
+}
+
+struct BatteryPage: View {
+    private func sources() -> [[String: Any]] {
+        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+              let list = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [AnyObject] else { return [] }
+        return list.compactMap { source in
+            IOPSGetPowerSourceDescription(info, source)?.takeUnretainedValue() as? [String: Any]
+        }
+    }
+
+    var body: some View {
+        PaneIntro(pane: panes.first { $0.title == "Battery" }!, description: "Current power source and charge information.")
+        TimelineView(.periodic(from: .now, by: 10)) { _ in
+            let batteries = sources()
+            if batteries.isEmpty {
+                SettingsCard { Text("No battery information is available on this Mac.").foregroundStyle(.secondary) }
+            }
+            ForEach(Array(batteries.enumerated()), id: \.offset) { _, battery in
+                SettingsCard {
+                    Text(battery["Name"] as? String ?? "Power source").font(.headline)
+                    if let current = battery["Current Capacity"] as? Int,
+                       let maximum = battery["Max Capacity"] as? Int, maximum > 0 {
+                        let percent = max(0, min(100, Int((Double(current) / Double(maximum) * 100).rounded())))
+                        HStack {
+                            Image(systemName: "battery.100").foregroundStyle(.green)
+                            ProgressView(value: Double(percent), total: 100)
+                            Text("\(percent)%").monospacedDigit()
+                        }
+                    }
+                    if let state = battery["Power Source State"] as? String {
+                        InfoRow(label: "Power source", value: state)
+                    }
+                    if let charging = battery["Is Charging"] as? Bool {
+                        InfoRow(label: "Charging", value: charging ? "Yes" : "No")
+                    }
+                }
+            }
+        }
+        NativeFallback(title: "battery health and power settings")
+    }
+}
+
+struct PrintersPage: View {
+    var body: some View {
+        PaneIntro(pane: panes.first { $0.title == "Printers & Scanners" }!, description: "Printers available to your Mac.")
+        TimelineView(.periodic(from: .now, by: 5)) { _ in
+            let names = NSPrinter.printerNames.sorted()
+            SettingsCard {
+                if names.isEmpty {
+                    Text("No printers are currently configured.").foregroundStyle(.secondary)
+                }
+                ForEach(names, id: \.self) { name in
+                    Label(name, systemImage: "printer")
+                    if name != names.last { Divider() }
+                }
+            }
+        }
+        NativeFallback(title: "printer configuration")
+    }
+}
+
+struct NetworkPage: View {
+    var body: some View {
+        PaneIntro(pane: panes.first { $0.title == "Network" }!, description: "Network interfaces detected by macOS.")
+        TimelineView(.periodic(from: .now, by: 5)) { _ in
+            let interfaces = SCNetworkInterfaceCopyAll() as? [SCNetworkInterface] ?? []
+            SettingsCard {
+                if interfaces.isEmpty { Text("No interfaces available.").foregroundStyle(.secondary) }
+                ForEach(Array(interfaces.enumerated()), id: \.offset) { _, interface in
+                    HStack {
+                        SettingIcon(symbol: "network", color: .blue, size: 25)
+                        Text(SCNetworkInterfaceGetLocalizedDisplayName(interface) as String? ?? "Network interface")
+                        Spacer()
+                        Text(SCNetworkInterfaceGetBSDName(interface) as String? ?? "").foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+        NativeFallback(title: "network configuration")
+    }
+}
+
+struct KeyboardPage: View {
+    var body: some View {
+        PaneIntro(pane: panes.first { $0.title == "Keyboard" }!, description: "Current keyboard repeat timings reported by AppKit.")
+        TimelineView(.periodic(from: .now, by: 3)) { _ in
+            SettingsCard {
+                InfoRow(label: "Key repeat interval", value: String(format: "%.0f ms", NSEvent.keyRepeatInterval * 1000))
+                Divider()
+                InfoRow(label: "Delay until repeat", value: String(format: "%.0f ms", NSEvent.keyRepeatDelay * 1000))
+            }
+        }
+        NativeFallback(title: "keyboard settings")
+    }
+}

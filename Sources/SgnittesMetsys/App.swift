@@ -46,22 +46,22 @@ struct Pane: Identifiable, Hashable {
 let panes: [Pane] = [
     .init("Apple Account", "person.crop.circle", "gray", 0),
     .init("Wi-Fi", "wifi", "blue", 1, ["Known Networks", "Advanced"]),
-    .init("Bluetooth", "bolt.horizontal", "blue", 1),
-    .init("Network", "network", "blue", 1),
+    .init("Bluetooth", "bolt.horizontal", "blue", 1, ["Devices","Nearby Devices"]),
+    .init("Network", "network", "blue", 1, ["Ethernet","Other Services"]),
     .init("VPN", "lock.shield", "blue", 1),
     .init("Battery", "battery.100", "green", 1, ["Battery Health", "Options"]),
     .init("General", "gearshape", "gray", 2, ["About", "Software Update", "Storage", "AppleCare & Warranty", "AirDrop & Handoff", "AutoFill & Passwords", "Date & Time", "Language & Region", "Login Items & Extensions", "Sharing", "Startup Disk", "Time Machine", "Device Management"]),
     .init("Accessibility", "accessibility", "blue", 2, ["VoiceOver", "Zoom", "Display", "Spoken Content", "Hearing", "Motor"]),
     .init("Appearance", "circle.lefthalf.filled", "gray", 2, ["Appearance", "Color", "Icon & Widget Style", "Liquid Glass"]),
-    .init("Menu Bar", "menubar.rectangle", "gray", 2),
-    .init("Apple Intelligence & Siri", "sparkles", "purple", 2),
+    .init("Menu Bar", "menubar.rectangle", "gray", 2, ["Menu Bar Controls","Clock","Control Center"]),
+    .init("Apple Intelligence & Siri", "sparkles", "purple", 2, ["Apple Intelligence","Siri"]),
     .init("Desktop & Dock", "dock.rectangle", "gray", 2, ["Dock", "Desktop & Stage Manager", "Windows", "Mission Control"]),
     .init("Displays", "display", "blue", 2, ["Resolution", "Refresh Rate", "Night Shift"]),
-    .init("Spotlight", "magnifyingglass", "blue", 2),
+    .init("Spotlight", "magnifyingglass", "blue", 2, ["Search Results","Search Privacy"]),
     .init("Wallpaper", "photo", "teal", 2, ["Desktop Pictures", "Choose Photo"]),
-    .init("Notifications", "bell.badge.fill", "red", 3),
+    .init("Notifications", "bell.badge.fill", "red", 3, ["Notification Center","Application Notifications"]),
     .init("Sound", "speaker.wave.2.fill", "red", 3, ["Sound Effects", "Output", "Input", "Output Volume", "Mute"]),
-    .init("Focus", "moon.fill", "purple", 3),
+    .init("Focus", "moon.fill", "purple", 3, ["Do Not Disturb","Focus Filters"]),
     .init("Screen Time", "hourglass", "purple", 3),
     .init("Lock Screen", "lock.rectangle", "gray", 4),
     .init("Privacy & Security", "hand.raised.fill", "blue", 4),
@@ -70,10 +70,10 @@ let panes: [Pane] = [
     .init("Internet Accounts", "at", "blue", 4),
     .init("Game Center", "gamecontroller.fill", "purple", 4),
     .init("Wallet & Apple Pay", "wallet.bifold", "gray", 4),
-    .init("Keyboard", "keyboard", "gray", 5),
-    .init("Mouse", "computermouse", "gray", 5),
-    .init("Trackpad", "trackpad", "gray", 5),
-    .init("Printers & Scanners", "printer.fill", "gray", 5)
+    .init("Keyboard", "keyboard", "gray", 5, ["Key Repeat","Keyboard Shortcuts","Text Input","Dictation"]),
+    .init("Mouse", "computermouse", "gray", 5, ["Tracking Speed","Scrolling","Secondary Click"]),
+    .init("Trackpad", "trackpad", "gray", 5, ["Point & Click","Scroll & Zoom","More Gestures"]),
+    .init("Printers & Scanners", "printer.fill", "gray", 5, ["Printers","Add Printer"])
 ]
 
 struct Route: Equatable {
@@ -90,7 +90,7 @@ struct SettingsWindow: View {
     @State private var syncing = false
     @State private var showAbout = false
 
-    var selectedPane: Pane { panes.first { $0.title == route.pane } ?? panes[6] }
+    var selectedPane: Pane { panes.first { $0.title == route.pane } ?? panes.first { $0.title == "General" } ?? panes[0] }
     var filtered: [Pane] {
         guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return panes }
         return panes.filter { pane in
@@ -115,6 +115,7 @@ struct SettingsWindow: View {
                 .padding(.horizontal, 12)
                 .padding(.top, 6)
 
+                if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 List(selection: $selection) {
                     ForEach(0..<6, id: \.self) { group in
                         let items = filtered.filter { $0.group == group }
@@ -140,6 +141,20 @@ struct SettingsWindow: View {
                     }
                 }
                 .listStyle(.sidebar)
+                } else {
+                    List {
+                        ForEach(filtered) { pane in
+                            Section(pane.title) {
+                                if pane.title.localizedCaseInsensitiveContains(query) {
+                                    searchResult(pane, child: nil)
+                                }
+                                ForEach(pane.children.filter { $0.localizedCaseInsensitiveContains(query) }, id: \.self) { child in
+                                    searchResult(pane, child: child)
+                                }
+                            }
+                        }
+                    }.listStyle(.sidebar)
+                }
                 if filtered.isEmpty {
                     Text("No matching settings").font(.caption).foregroundStyle(.secondary).padding()
                 }
@@ -183,12 +198,26 @@ struct SettingsWindow: View {
             VStack(spacing: 16) {
                 SettingIcon(symbol: "gearshape.2.fill", color: .indigo, size: 64)
                 Text("SgnittesMetsys").font(.title.bold())
-                Text("0.1 • Independent settings experiment").foregroundStyle(.secondary)
+                Text("0.2 • Independent settings experiment").foregroundStyle(.secondary)
                 Text("Not Apple System Settings. No account credentials are collected. Unimplemented controls are explicitly labeled.")
                     .multilineTextAlignment(.center)
                 Button("Done") { showAbout = false }.keyboardShortcut(.defaultAction)
             }.padding(30).frame(width: 370)
         }
+    }
+
+    private func searchResult(_ pane: Pane, child: String?) -> some View {
+        Button {
+            navigate(Route(pane: pane.title, child: child))
+            query = ""
+        } label: {
+            HStack {
+                SettingIcon(symbol: pane.symbol, color: pane.color, size: 21)
+                Text(child ?? pane.title)
+                Spacer()
+                Image(systemName: "chevron.right").foregroundStyle(.secondary)
+            }.contentShape(Rectangle())
+        }.buttonStyle(.plain)
     }
 
     private func navigate(_ next: Route) {
@@ -238,6 +267,11 @@ struct SettingsWindow: View {
         case "Accessibility": AccessibilityPage()
         case "Appearance": AppearancePage()
         case "Wi-Fi": WiFiPage()
+        case "Desktop & Dock": DockPage()
+        case "Battery": BatteryPage()
+        case "Printers & Scanners": PrintersPage()
+        case "Network": NetworkPage()
+        case "Keyboard": KeyboardPage()
         default:
             PaneIntro(pane: pane, description: "This settings page is part of the initial navigation inventory.")
             if !pane.children.isEmpty {
@@ -257,17 +291,24 @@ struct SettingsWindow: View {
     }
 
     @ViewBuilder private func childPage(_ child: String) -> some View {
-        switch child {
-        case "About": AboutMacPage()
-        case "Storage": StoragePage()
-        case "Date & Time":
+        switch (route.pane, child) {
+        case ("Sound", "Output"), ("Sound", "Output Volume"), ("Sound", "Mute"): SoundPage()
+        case ("Wallpaper", "Choose Photo"), ("Wallpaper", "Desktop Pictures"): WallpaperPage()
+        case ("Appearance", "Appearance"): AppearancePage()
+        case ("Desktop & Dock", "Dock"): DockPage()
+        case ("Displays", "Resolution"): DisplayPage()
+        case ("Accessibility", "Display"): AccessibilityPage()
+        case ("Printers & Scanners", "Printers"): PrintersPage()
+        case ("General", "About"): AboutMacPage()
+        case ("General", "Storage"): StoragePage()
+        case ("General", "Date & Time"):
             SettingsCard {
                 InfoRow(label: "Date and time", value: Date.now.formatted(date: .abbreviated, time: .shortened))
                 Divider()
                 InfoRow(label: "Time zone", value: TimeZone.current.identifier)
             }
             NativeFallback(title: child)
-        case "Language & Region":
+        case ("General", "Language & Region"):
             SettingsCard {
                 InfoRow(label: "Language", value: Locale.preferredLanguages.first ?? "Unknown")
                 Divider()

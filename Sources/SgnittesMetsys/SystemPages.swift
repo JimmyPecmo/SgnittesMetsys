@@ -246,6 +246,7 @@ struct AccessibilityPage: View {
 
 struct AppearancePage: View {
     @Environment(\.colorScheme) private var scheme
+    @State private var error = ""
     var body: some View {
         PaneIntro(pane: panes.first { $0.title == "Appearance" }!, description: "See the current appearance used by your Mac.")
         SettingsCard {
@@ -268,8 +269,23 @@ struct AppearancePage: View {
                 }
             }
             InfoRow(label: "Effective appearance", value: scheme == .dark ? "Dark" : "Light")
+            HStack {
+                Text("Set system appearance")
+                Spacer()
+                Button("Light") { changeAppearance(dark: false) }
+                Button("Dark") { changeAppearance(dark: true) }
+            }
+            Text("Changes the Mac’s appearance through System Events, subject to macOS authorization. Automatic appearance is not implemented.").font(.caption).foregroundStyle(.secondary)
+            if !error.isEmpty { Text(error).font(.caption).foregroundStyle(.red) }
         }
         NativeFallback(title: "appearance settings")
+    }
+
+    private func changeAppearance(dark: Bool) {
+        do {
+            _ = try PersonalizationScript.run("tell application id \"com.apple.systemevents\" to tell appearance preferences to set dark mode to \(dark ? "true" : "false")")
+            error = ""
+        } catch let problem { error = problem.localizedDescription }
     }
 }
 

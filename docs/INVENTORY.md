@@ -5,7 +5,7 @@ Target: macOS 27 Golden Gate. Reference order is provisional and must be verifie
 | Feature | State | Verification |
 | --- | --- | --- |
 | Sidebar and navigation | Implemented, unverified | Compare order, icon shapes, spacing and selection with real System Settings |
-| Search | Implemented, unverified | Search pane names and known subpage names |
+| Search | Direct subpage routing, unverified | Search pane names and known subpage names |
 | General / About | Read-only | Compare OS, memory, CPU count |
 | General / Storage | Read-only | Compare volume capacity; not a category breakdown |
 | General / Date & Time | Read-only | Compare current zone and date |
@@ -15,12 +15,22 @@ Target: macOS 27 Golden Gate. Reference order is provisional and must be verifie
 | Displays | Read-only | Compare screen list and logical dimensions |
 | Accessibility | Read-only | Change a display option in the real app and verify reflected state |
 | Wi-Fi | Read-only | Compare powered state; no SSID collection |
-| Appearance | Read-only | Compare effective light/dark state |
+| Appearance | Light/dark write via System Events, unverified | Explicitly select Light or Dark; verify actual appearance |
+| Desktop & Dock | Five preference controls via System Events, unverified | Read Dock settings; test size, magnification, magnification size, auto-hide and animation; restore prior values |
+| Battery | Read-only | Verify charge and charging state |
+| Network | Read-only | Verify interface inventory |
+| Printers & Scanners | Read-only | Compare configured printer list |
+| Keyboard | Read-only | Compare repeat timing |
 | All other pages | Navigation only / native handoff | Implement individually using authorized public APIs |
 
 No implementation changes security, account, parental controls, managed configuration, or authentication settings. Protected pages remain in the genuine app.
 
 ## Reference material
+
+- https://support.apple.com/en-mt/guide/mac-help/mchlp1119/27/mac/27
+- https://macosxautomation.com/applescript/features/system-prefs.html
+- https://developer.apple.com/documentation/foundation/nsapplescript
+- https://developer.apple.com/documentation/iokit/iopowersources_h
 
 - https://www.apple.com/os/macos/
 - https://support.apple.com/en-us/guide/mac-help/mh15217/mac
@@ -34,7 +44,7 @@ No implementation changes security, account, parental controls, managed configur
 
 ## Next milestones
 
-1. Successful clean compile and packaging on a hosted Mac.
+1. v0.1.0 successfully compiled and packaged on a hosted Mac; v0.2.0 compilation pending.
 2. Visual comparison on macOS 27, including sidebar grouping and per-pane layouts.
 3. Improve audio device support, full search routing, live updates, and hardware-specific visibility.
 4. Add additional documented APIs with a per-control support matrix and manual test steps.

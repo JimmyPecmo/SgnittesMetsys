@@ -71,3 +71,15 @@ v0.3.0 revises General, Appearance, Desktop & Dock, and shared layout. Original 
 | Appearance / Scroll bars | Effective NSScroller style read-only, not the stored three-way preference |
 
 References: https://developer.apple.com/documentation/coreaudio/kaudiohardwarepropertydevices ; https://support.apple.com/en-ie/guide/mac-help/mchlp1119/27/mac/27 . Other unsupported controls remain explicitly labeled. No changes to parental, account, privacy, security or managed settings.
+
+## v0.5.0 coverage
+
+- Wallpaper: per-connected-display selection (not all Spaces), four static image positioning modes, session photo list, eight preset colors and custom color; generated color PNGs are stored locally in the app’s Application Support directory. No downloads, dynamic aerials or screen-saver changes.
+- Appearance: experimental highlight color and scroll-click behavior via fixed System Events commands; errors reported when dictionary or authorization unavailable.
+- Dock: corrected location property; legacy titlebar minimize setting only. No generalized preference writes.
+- Displays: selected display, main/other status, logical and pixel dimensions, refresh rate and color profile (read-only).
+- Accessibility: grouped index and two additional read-only display preferences. Mouse and Trackpad have layout-only rows.
+- Keyboard, Printers, Language & Region and Date & Time: expanded read-only information. Printer add button opens genuine System Settings.
+- Search: input audio tab and existing subpages route directly.
+
+References: https://support.apple.com/en-tm/guide/mac-help/mchlp1103/27/mac/27 ; https://support.apple.com/en-ie/guide/mac-help/mh40768/27/mac/27 ; https://support.apple.com/en-ie/guide/mac-help/prtct004/27/mac/27 ; https://support.apple.com/en-hk/guide/mac-help/kbdm162/27/mac/27 ; https://support.apple.com/en-euro/guide/mac-help/mchlp1400/27/mac/27 ; https://developer.apple.com/documentation/appkit/nsworkspace/desktopimageoptionkey ; https://macosxautomation.com/applescript/features/system-prefs.html . Layouts are documentation-based approximations, not verified screenshots. All new writes require real Mac testing.

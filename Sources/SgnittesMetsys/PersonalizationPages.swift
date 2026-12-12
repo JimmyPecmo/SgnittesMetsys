@@ -62,7 +62,7 @@ struct DockPage: View {
         }
         SettingsCard {
             if let position {
-                Picker("Position on screen", selection: Binding(get: { position }, set: { write("screen edge", $0) })) {
+                Picker("Position on screen", selection: Binding(get: { position }, set: { write("location", $0) })) {
                     Text("Left").tag("left")
                     Text("Bottom").tag("bottom")
                     Text("Right").tag("right")
@@ -80,7 +80,7 @@ struct DockPage: View {
                 InfoRow(label: "Minimize windows using", value: loaded ? "Unavailable" : "Read Dock Settings")
             }
             Divider()
-            UnimplementedRow(label: "Double-click a window’s title bar to")
+            TitlebarActionRow()
             Divider()
             UnimplementedRow(label: "Minimize windows into application icon")
             Divider()
@@ -137,7 +137,7 @@ struct DockPage: View {
             autohide = result.atIndex(4)?.booleanValue ?? false
             animate = result.atIndex(5)?.booleanValue ?? false
             loaded = true
-            let rawPosition = try? PersonalizationScript.run("tell application id \"com.apple.systemevents\" to get screen edge of dock preferences as text").stringValue
+            let rawPosition = try? PersonalizationScript.run("tell application id \"com.apple.systemevents\" to get location of dock preferences as text").stringValue
             position = ["left", "bottom", "right"].contains(rawPosition ?? "") ? rawPosition : nil
             let rawEffect = try? PersonalizationScript.run("tell application id \"com.apple.systemevents\" to get minimize effect of dock preferences as text").stringValue
             minimizeEffect = ["genie", "scale"].contains(rawEffect ?? "") ? rawEffect : nil
@@ -155,7 +155,7 @@ struct DockPage: View {
             valid = Double(value).map { (0...1).contains($0) } ?? false
         case "autohide", "animate", "magnification":
             valid = ["true", "false"].contains(value)
-        case "screen edge":
+        case "location":
             valid = ["left", "bottom", "right"].contains(value)
         case "minimize effect":
             valid = ["genie", "scale"].contains(value)
@@ -217,7 +217,12 @@ struct BatteryPage: View {
 
 struct PrintersPage: View {
     var body: some View {
-        PaneIntro(pane: panes.first { $0.title == "Printers & Scanners" }!, description: "Printers available to your Mac.")
+        SettingsCard {
+            InfoRow(label: "Default printer", value: NSPrintInfo.defaultPrinter?.name ?? "Unavailable")
+            Divider()
+            InfoRow(label: "Default paper size (app default)", value: NSPrintInfo.shared.paperName.map { String(describing: $0) } ?? "Unavailable")
+        }
+        Text("Printers").font(.headline)
         TimelineView(.periodic(from: .now, by: 5)) { _ in
             let names = NSPrinter.printerNames.sorted()
             SettingsCard {
@@ -230,6 +235,7 @@ struct PrintersPage: View {
                 }
             }
         }
+        HStack { Spacer(); Button("Add Printer, Scanner, or Fax…") { NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/System Settings.app")) } }
         NativeFallback(title: "printer configuration")
     }
 }
@@ -257,14 +263,33 @@ struct NetworkPage: View {
 
 struct KeyboardPage: View {
     var body: some View {
-        PaneIntro(pane: panes.first { $0.title == "Keyboard" }!, description: "Current keyboard repeat timings reported by AppKit.")
+        Text("Keyboard").font(.headline)
         TimelineView(.periodic(from: .now, by: 3)) { _ in
             SettingsCard {
-                InfoRow(label: "Key repeat interval", value: String(format: "%.0f ms", NSEvent.keyRepeatInterval * 1000))
+                InfoRow(label: "Key repeat rate (interval)", value: String(format: "%.0f ms", NSEvent.keyRepeatInterval * 1000))
                 Divider()
                 InfoRow(label: "Delay until repeat", value: String(format: "%.0f ms", NSEvent.keyRepeatDelay * 1000))
             }
         }
+        SettingsCard {
+            UnimplementedRow(label: "Adjust keyboard brightness in low light")
+            Divider()
+            UnimplementedRow(label: "Keyboard brightness")
+            Divider()
+            UnimplementedRow(label: "Turn keyboard backlight off after inactivity")
+            Divider()
+            UnimplementedRow(label: "Press 🌐 key to")
+            Divider()
+            UnimplementedRow(label: "Keyboard Shortcuts…")
+        }
+        Text("Text Input").font(.headline)
+        SettingsCard {
+            InfoRow(label: "Input sources (preferred languages)", value: Locale.preferredLanguages.joined(separator: ", "))
+            Divider()
+            UnimplementedRow(label: "Text Replacements…")
+        }
+        Text("Dictation").font(.headline)
+        SettingsCard { UnimplementedRow(label: "Dictation") }
         NativeFallback(title: "keyboard settings")
     }
 }

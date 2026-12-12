@@ -2,6 +2,8 @@ import SwiftUI
 import AppKit
 import CoreAudio
 import CoreWLAN
+import CoreGraphics
+import ImageIO
 import UniformTypeIdentifiers
 
 struct AudioState {
@@ -75,7 +77,8 @@ struct SoundPage: View {
     @State private var inputWritable = false
     @State private var inputDraft = 0.0
     @State private var inputDragging = false
-    @State private var tab = "Output"
+    @State private var tab: String
+    init(initialTab: String = "Output") { _tab = State(initialValue: initialTab) }
     @State private var error = ""
     @State private var dragging = false
     @State private var volumeDraft = 0.0
@@ -183,52 +186,196 @@ struct WallpaperPage: View {
     @State private var error = ""
     @State private var selectedURL: URL?
     @State private var confirm = false
-    private let timer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
+    @State private var displayID: UInt32 = 0
+    @State private var scaling = "System default"
+    @State private var photos: [URL] = []
+    @State private var color = Color.blue
+    private let timer = Timer.publish(every: 3, on: .main, in: .common).autoconnect()
+    private let choices = ["Fill Screen", "Fit to Screen", "Stretch to Fill Screen", "Center"]
+    private let swatches: [Color] = [.blue, .teal, .green, .orange, .pink, .purple, .gray, .black]
+    private var screen: NSScreen? {
+        NSScreen.screens.first { id($0) == displayID } ?? NSScreen.main
+    }
+    private func id(_ screen: NSScreen) -> UInt32 {
+        (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0
+    }
     var body: some View {
-        PaneIntro(pane: panes.first { $0.title == "Wallpaper" }!, description: "Choose an image for the main display.")
         SettingsCard {
-            if let current, let image = NSImage(contentsOf: current) {
-                Image(nsImage: image).resizable().scaledToFill()
-                    .frame(height: 200).frame(maxWidth: .infinity)
+            HStack(alignment: .top, spacing: 14) {
+                Group {
+                    if let current, let image = NSImage(contentsOf: current) {
+                        Image(nsImage: image).resizable().scaledToFill()
+                    } else {
+                        Rectangle().fill(.quaternary)
+                            .overlay(Image(systemName: "photo").font(.largeTitle).foregroundStyle(.secondary))
+                    }
+                }.frame(width: 190, height: 120)
                     .clipped().clipShape(RoundedRectangle(cornerRadius: 8))
-            } else {
-                RoundedRectangle(cornerRadius: 8).fill(.quaternary).frame(height: 150)
-                    .overlay(Image(systemName: "photo").font(.largeTitle).foregroundStyle(.secondary))
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(current?.deletingPathExtension().lastPathComponent ?? "Current wallpaper").font(.headline).lineLimit(2)
+                    if NSScreen.screens.count > 1 {
+                        Picker("Display", selection: $displayID) {
+                            ForEach(NSScreen.screens, id: \.self) { screen in
+                                Text(screen.localizedName).tag(id(screen))
+                            }
+                        }.onChange(of: displayID) { _, _ in refresh() }
+                    }
+                    Picker("Image position", selection: Binding(get: { scaling }, set: { changeScaling($0) })) {
+                        if scaling == "System default" { Text("System default").tag("System default") }
+                        ForEach(choices, id: \.self) { Text($0) }
+                    }.disabled(current == nil)
+                    Button("Choose Photo…") { choosePhotos() }
+                }
+                Spacer(minLength: 0)
             }
-            InfoRow(label: "Current wallpaper", value: current?.lastPathComponent ?? "Unavailable")
-            Button("Choose Photo…") {
-                let panel = NSOpenPanel()
-                panel.allowedContentTypes = [.image]
-                panel.allowsMultipleSelection = false
-                panel.canChooseDirectories = false
-                if panel.runModal() == .OK, let url = panel.url {
-                    selectedURL = url
-                    confirm = true
+            Divider()
+            UnimplementedRow(label: "Show on all Spaces")
+        }
+        SettingsCard {
+            UnimplementedRow(label: "Screen Saver")
+            Divider()
+            UnimplementedRow(label: "Clock Appearance")
+        }
+        if !error.isEmpty { Text(error).foregroundStyle(.red).font(.caption) }
+        Text("Dynamic Wallpapers").font(.headline)
+        Text("Dynamic and downloadable Apple wallpapers are not implemented.").font(.caption).foregroundStyle(.secondary)
+        HStack {
+            Text("Your Photos").font(.headline)
+            Spacer()
+            Button("Add Photos…") { choosePhotos() }
+        }
+        if photos.isEmpty {
+            SettingsCard {
+                Text("Choose your own pictures to add them to this list.").foregroundStyle(.secondary)
+            }
+        } else {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 116), spacing: 8)], spacing: 10) {
+                ForEach(photos, id: \.self) { url in
+                    Button { selectedURL = url; confirm = true } label: {
+                        VStack {
+                            if let image = NSImage(contentsOf: url) {
+                                Image(nsImage: image).resizable().scaledToFill()
+                                    .frame(height: 68).frame(maxWidth: .infinity).clipped()
+                                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                            } else {
+                                Image(systemName: "photo").frame(height: 68)
+                            }
+                            Text(url.deletingPathExtension().lastPathComponent).font(.caption).lineLimit(1)
+                        }
+                    }.buttonStyle(.plain)
                 }
             }
         }
-        if !error.isEmpty { Text(error).foregroundStyle(.red) }
+        Text("Colors").font(.headline)
+        SettingsCard {
+            HStack(spacing: 10) {
+                ForEach(swatches.indices, id: \.self) { i in
+                    Button { prepareColor(swatches[i]) } label: {
+                        RoundedRectangle(cornerRadius: 6).fill(swatches[i]).frame(width: 30, height: 30)
+                    }.buttonStyle(.plain).accessibilityLabel(["Blue","Teal","Green","Orange","Pink","Purple","Gray","Black"][i] + " wallpaper")
+                }
+                Spacer()
+                ColorPicker("Custom color", selection: $color, supportsOpacity: false).labelsHidden()
+                Button("Apply") { prepareColor(color) }
+            }
+        }
         NativeFallback(title: "other wallpaper options")
         Color.clear.frame(height: 0)
-            .onAppear { refresh() }
+            .onAppear {
+                if let main = NSScreen.main { displayID = id(main) }
+                refresh()
+            }
             .onReceive(timer) { _ in refresh() }
-            .confirmationDialog("Change the main display wallpaper?", isPresented: $confirm, titleVisibility: .visible) {
+            .confirmationDialog("Change wallpaper on this display?", isPresented: $confirm, titleVisibility: .visible) {
                 Button("Change Wallpaper") { apply() }
-                Button("Cancel", role: .cancel) {}
+                Button("Cancel", role: .cancel) { selectedURL = nil }
             }
     }
 
+    private func choosePhotos() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        if panel.runModal() == .OK {
+            for url in panel.urls where !photos.contains(url) { photos.append(url) }
+            if panel.urls.count == 1 { selectedURL = panel.urls.first; confirm = true }
+        }
+    }
+
     private func refresh() {
-        if let screen = NSScreen.main { current = NSWorkspace.shared.desktopImageURL(for: screen) }
+        if let screen {
+            if id(screen) != displayID { displayID = id(screen) }
+            current = NSWorkspace.shared.desktopImageURL(for: screen)
+            let options = NSWorkspace.shared.desktopImageOptions(for: screen) ?? [:]
+            let raw = (options[.imageScaling] as? NSNumber)?.uintValue
+            let clipping = (options[.allowClipping] as? NSNumber)?.boolValue ?? false
+            switch raw {
+            case NSImageScaling.scaleAxesIndependently.rawValue: scaling = "Stretch to Fill Screen"
+            case NSImageScaling.scaleNone.rawValue: scaling = "Center"
+            case NSImageScaling.scaleProportionallyUpOrDown.rawValue: scaling = clipping ? "Fill Screen" : "Fit to Screen"
+            default: scaling = "System default"
+            }
+        }
+    }
+
+    private func options(for value: String, screen: NSScreen) -> [NSWorkspace.DesktopImageOptionKey: Any] {
+        var options = NSWorkspace.shared.desktopImageOptions(for: screen) ?? [:]
+        switch value {
+        case "Fill Screen":
+            options[.imageScaling] = NSImageScaling.scaleProportionallyUpOrDown.rawValue
+            options[.allowClipping] = true
+        case "Fit to Screen":
+            options[.imageScaling] = NSImageScaling.scaleProportionallyUpOrDown.rawValue
+            options[.allowClipping] = false
+        case "Stretch to Fill Screen":
+            options[.imageScaling] = NSImageScaling.scaleAxesIndependently.rawValue
+            options[.allowClipping] = false
+        case "Center":
+            options[.imageScaling] = NSImageScaling.scaleNone.rawValue
+            options[.allowClipping] = false
+        default: break
+        }
+        return options
+    }
+
+    private func changeScaling(_ value: String) {
+        guard let current, let screen, choices.contains(value) else { return }
+        do {
+            try NSWorkspace.shared.setDesktopImageURL(current, for: screen, options: options(for: value, screen: screen))
+            error = ""
+        } catch let problem { error = problem.localizedDescription }
+        refresh()
+    }
+
+    private func prepareColor(_ value: Color) {
+        do {
+            let folder = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+                .appendingPathComponent("SgnittesMetsys/Wallpapers", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let url = folder.appendingPathComponent("Color-\(UUID().uuidString).png")
+            guard let context = CGContext(data: nil, width: 64, height: 64, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { throw CocoaError(.fileWriteUnknown) }
+            context.setFillColor(NSColor(value).cgColor)
+            context.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
+            guard let image = context.makeImage(),
+                  let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else { throw CocoaError(.fileWriteUnknown) }
+            CGImageDestinationAddImage(destination, image, nil)
+            guard CGImageDestinationFinalize(destination) else { throw CocoaError(.fileWriteUnknown) }
+            selectedURL = url
+            confirm = true
+            error = ""
+        } catch let problem { error = problem.localizedDescription }
     }
 
     private func apply() {
-        guard let url = selectedURL, let screen = NSScreen.main else { return }
+        guard let url = selectedURL, let screen else { return }
         do {
-            try NSWorkspace.shared.setDesktopImageURL(url, for: screen, options: [:])
+            let desired = url.deletingLastPathComponent().lastPathComponent == "Wallpapers" && url.lastPathComponent.hasPrefix("Color-") ? "Stretch to Fill Screen" : scaling
+            try NSWorkspace.shared.setDesktopImageURL(url, for: screen, options: options(for: desired, screen: screen))
             error = ""
             refresh()
         } catch let problem { error = problem.localizedDescription }
+        selectedURL = nil
     }
 }
 
@@ -275,13 +422,55 @@ struct StoragePage: View {
 }
 
 struct DisplayPage: View {
+    @State private var chosenID: UInt32 = 0
+    private func id(_ screen: NSScreen) -> UInt32 {
+        (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0
+    }
+    private var chosen: NSScreen? {
+        NSScreen.screens.first { id($0) == chosenID } ?? NSScreen.main
+    }
     var body: some View {
-        PaneIntro(pane: panes.first { $0.title == "Displays" }!, description: "Information about connected displays.")
-        ForEach(Array(NSScreen.screens.enumerated()), id: \.offset) { _, screen in
+        TimelineView(.periodic(from: .now, by: 3)) { _ in
             SettingsCard {
-                Label(screen.localizedName, systemImage: "display").font(.headline)
-                InfoRow(label: "Logical resolution", value: "\(Int(screen.frame.width)) × \(Int(screen.frame.height))")
-                InfoRow(label: "Scale", value: String(format: "%.1f×", screen.backingScaleFactor))
+                HStack(spacing: 14) {
+                    ForEach(NSScreen.screens, id: \.self) { screen in
+                        Button { chosenID = id(screen) } label: {
+                            VStack(spacing: 5) {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 5).fill(Color.black).frame(width: 100, height: 66)
+                                    RoundedRectangle(cornerRadius: 3).fill(LinearGradient(colors: [.cyan, .blue, .indigo], startPoint: .topLeading, endPoint: .bottomTrailing)).frame(width: 91, height: 57)
+                                }.overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(chosen.map { id($0) } == id(screen) ? Color.accentColor : .clear, lineWidth: 2))
+                                Text(screen.localizedName).font(.caption)
+                            }
+                        }.buttonStyle(.plain)
+                    }
+                    Spacer(minLength: 0)
+                }.frame(maxWidth: .infinity)
+                if let screen = chosen {
+                    Divider()
+                    InfoRow(label: "Use as", value: CGDisplayIsMain(id(screen)) != 0 ? "Main display" : "Additional display")
+                    Divider()
+                    InfoRow(label: "Resolution", value: "\(Int(screen.frame.width)) × \(Int(screen.frame.height))")
+                    Divider()
+                    InfoRow(label: "Scale", value: String(format: "%.1f×", screen.backingScaleFactor))
+                    if let mode = CGDisplayCopyDisplayMode(id(screen)) {
+                        Divider()
+                        InfoRow(label: "Pixel resolution", value: "\(mode.pixelWidth) × \(mode.pixelHeight)")
+                        Divider()
+                        InfoRow(label: "Refresh rate", value: mode.refreshRate > 0 ? String(format: "%.0f Hz", mode.refreshRate) : "Variable or unavailable")
+                    }
+                    Divider()
+                    InfoRow(label: "Color profile", value: screen.colorSpace?.localizedName ?? "Unavailable")
+                }
+            }
+            SettingsCard {
+                UnimplementedRow(label: "Brightness")
+                Divider()
+                UnimplementedRow(label: "Automatically adjust brightness")
+                Divider()
+                UnimplementedRow(label: "True Tone")
+                Divider()
+                UnimplementedRow(label: "Night Shift")
             }
         }
         NativeFallback(title: "display configuration")
@@ -290,14 +479,18 @@ struct DisplayPage: View {
 
 struct AccessibilityPage: View {
     var body: some View {
-        PaneIntro(pane: panes.first { $0.title == "Accessibility" }!, description: "Current accessibility display preferences.")
+        Text("Display").font(.headline)
         TimelineView(.periodic(from: .now, by: 2)) { _ in
             SettingsCard {
+                InfoRow(label: "Invert colors", value: NSWorkspace.shared.accessibilityDisplayShouldInvertColors ? "On" : "Off")
+                Divider()
                 InfoRow(label: "Reduce motion", value: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? "On" : "Off")
                 Divider()
                 InfoRow(label: "Reduce transparency", value: NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency ? "On" : "Off")
                 Divider()
                 InfoRow(label: "Increase contrast", value: NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast ? "On" : "Off")
+                Divider()
+                InfoRow(label: "Differentiate without color", value: NSWorkspace.shared.accessibilityDisplayShouldDifferentiateWithoutColor ? "On" : "Off")
             }
         }
         NativeFallback(title: "accessibility settings")
@@ -367,7 +560,7 @@ struct AppearancePage: View {
                 }.accessibilityLabel("Color choices not implemented")
             }
             Divider()
-            UnimplementedRow(label: "Text highlight color")
+            HighlightColorRow()
             Divider()
             UnimplementedRow(label: "Icon & widget style")
             Divider()
@@ -381,7 +574,7 @@ struct AppearancePage: View {
         SettingsCard {
             InfoRow(label: "Show scroll bars", value: NSScroller.preferredScrollerStyle == .overlay ? "Overlay" : "Always visible")
             Divider()
-            UnimplementedRow(label: "Click in the scroll bar to")
+            ScrollActionRow()
         }
         NativeFallback(title: "appearance settings")
     }

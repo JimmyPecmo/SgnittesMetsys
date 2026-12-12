@@ -51,14 +51,14 @@ let panes: [Pane] = [
     .init("VPN", "lock.shield", "blue", 1),
     .init("Battery", "battery.100", "green", 1, ["Battery Health", "Options"]),
     .init("General", "gearshape", "gray", 2, ["About", "Software Update", "Storage", "AppleCare & Warranty", "AirDrop & Continuity", "AutoFill & Passwords", "Date & Time", "Language & Region", "Login Items & Extensions", "Sharing", "Startup Disk", "Time Machine", "Transfer or Reset", "Device Management"]),
-    .init("Accessibility", "accessibility", "blue", 2, ["VoiceOver", "Zoom", "Display", "Spoken Content", "Hearing", "Motor"]),
+    .init("Accessibility", "accessibility", "blue", 2, ["VoiceOver", "Zoom", "Display", "Motion", "Read & Speak", "Audio", "Captions", "Voice Control", "Keyboard", "Pointer Control", "Switch Control", "Live Speech", "Shortcut"]),
     .init("Appearance", "circle.lefthalf.filled", "gray", 2, ["Appearance", "Color", "Icon & Widget Style", "Liquid Glass"]),
     .init("Desktop & Dock", "dock.rectangle", "gray", 2, ["Dock", "Desktop & Stage Manager", "Windows", "Mission Control"]),
     .init("Displays", "display", "blue", 2, ["Resolution", "Refresh Rate", "Night Shift"]),
     .init("Menu Bar", "menubar.rectangle", "gray", 2, ["Menu Bar Controls","Clock","Control Center"]),
     .init("Siri", "sparkles", "purple", 2, ["Apple Intelligence","Siri"]),
     .init("Spotlight", "magnifyingglass", "blue", 2, ["Search Results","Search Privacy"]),
-    .init("Wallpaper", "photo", "teal", 2, ["Desktop Pictures", "Choose Photo"]),
+    .init("Wallpaper", "photo", "teal", 2, ["Desktop Pictures", "Choose Photo", "Colors", "Screen Saver", "Clock Appearance"]),
     .init("Notifications", "bell.badge.fill", "red", 3, ["Notification Center","Application Notifications"]),
     .init("Sound", "speaker.wave.2.fill", "red", 3, ["Sound Effects", "Output", "Input", "Output Volume", "Mute"]),
     .init("Focus", "moon.fill", "purple", 3, ["Do Not Disturb","Focus Filters"]),
@@ -199,7 +199,7 @@ struct SettingsWindow: View {
             VStack(spacing: 16) {
                 SettingIcon(symbol: "gearshape.2.fill", color: .indigo, size: 64)
                 Text("SgnittesMetsys").font(.title.bold())
-                Text("0.4 • Independent settings experiment").foregroundStyle(.secondary)
+                Text("0.5 • Independent settings experiment").foregroundStyle(.secondary)
                 Text("Not Apple System Settings. No account credentials are collected. Unimplemented controls are explicitly labeled.")
                     .multilineTextAlignment(.center)
                 Button("Done") { showAbout = false }.keyboardShortcut(.defaultAction)
@@ -281,7 +281,8 @@ struct SettingsWindow: View {
         case "Sound": SoundPage()
         case "Wallpaper": WallpaperPage()
         case "Displays": DisplayPage()
-        case "Accessibility": AccessibilityPage()
+        case "Accessibility":
+            AccessibilityIndex(open: { navigate(Route(pane: "Accessibility", child: $0)) })
         case "Appearance": AppearancePage()
         case "Wi-Fi": WiFiPage()
         case "Desktop & Dock": DockPage()
@@ -289,6 +290,8 @@ struct SettingsWindow: View {
         case "Printers & Scanners": PrintersPage()
         case "Network": NetworkPage()
         case "Keyboard": KeyboardPage()
+        case "Mouse": PointerPage(trackpad: false)
+        case "Trackpad": PointerPage(trackpad: true)
         default:
             PaneIntro(pane: pane, description: "This settings page is part of the initial navigation inventory.")
             if !pane.children.isEmpty {
@@ -310,19 +313,25 @@ struct SettingsWindow: View {
     @ViewBuilder private func childPage(_ child: String) -> some View {
         switch (route.pane, child) {
         case ("Sound", "Output"), ("Sound", "Output Volume"), ("Sound", "Mute"): SoundPage()
-        case ("Wallpaper", "Choose Photo"), ("Wallpaper", "Desktop Pictures"): WallpaperPage()
-        case ("Appearance", "Appearance"): AppearancePage()
-        case ("Desktop & Dock", "Dock"): DockPage()
-        case ("Displays", "Resolution"): DisplayPage()
-        case ("Accessibility", "Display"): AccessibilityPage()
+        case ("Sound", "Input"): SoundPage(initialTab: "Input")
+        case ("Wallpaper", "Choose Photo"), ("Wallpaper", "Desktop Pictures"), ("Wallpaper", "Colors"): WallpaperPage()
+        case ("Appearance", "Appearance"), ("Appearance", "Color"), ("Appearance", "Liquid Glass"), ("Appearance", "Icon & Widget Style"): AppearancePage()
+        case ("Desktop & Dock", "Dock"), ("Desktop & Dock", "Desktop & Stage Manager"), ("Desktop & Dock", "Windows"), ("Desktop & Dock", "Mission Control"): DockPage()
+        case ("Displays", "Resolution"), ("Displays", "Refresh Rate"), ("Displays", "Night Shift"): DisplayPage()
+        case ("Keyboard", "Key Repeat"), ("Keyboard", "Text Input"), ("Keyboard", "Dictation"): KeyboardPage()
+        case ("Mouse", _): PointerPage(trackpad: false)
+        case ("Trackpad", _): PointerPage(trackpad: true)
+        case ("Accessibility", "Display"), ("Accessibility", "Motion"): AccessibilityPage()
         case ("Printers & Scanners", "Printers"): PrintersPage()
         case ("General", "About"): AboutMacPage()
         case ("General", "Storage"): StoragePage()
         case ("General", "Date & Time"):
+            TimelineView(.periodic(from: .now, by: 1)) { _ in
             SettingsCard {
                 InfoRow(label: "Date and time", value: Date.now.formatted(date: .abbreviated, time: .shortened))
                 Divider()
                 InfoRow(label: "Time zone", value: TimeZone.current.identifier)
+            }
             }
             NativeFallback(title: child)
         case ("General", "Language & Region"):
@@ -330,6 +339,12 @@ struct SettingsWindow: View {
                 InfoRow(label: "Language", value: Locale.preferredLanguages.first ?? "Unknown")
                 Divider()
                 InfoRow(label: "Region", value: Locale.current.region?.identifier ?? "Unknown")
+                Divider()
+                InfoRow(label: "Calendar", value: String(describing: Calendar.current.identifier))
+                Divider()
+                InfoRow(label: "Temperature", value: Locale.current.measurementSystem == .us ? "Fahrenheit" : "Celsius")
+                Divider()
+                InfoRow(label: "Measurement system", value: Locale.current.measurementSystem == .metric ? "Metric" : (Locale.current.measurementSystem == .us ? "US" : "UK"))
             }
             NativeFallback(title: child)
         default:

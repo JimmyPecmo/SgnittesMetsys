@@ -50,7 +50,7 @@ struct AccountOverviewPage: View {
 }
 
 final class BluetoothStateReader: NSObject, ObservableObject, CBCentralManagerDelegate {
-    @Published var status = "Not read"
+    @Published var status = "Checking…"
     private var manager: CBCentralManager?
     func read() {
         if manager == nil {
@@ -83,8 +83,8 @@ struct BluetoothOverviewPage: View {
                     Text("Connect wireless accessories to your Mac.").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Text(reader.status).foregroundStyle(.secondary)
-                Button("Read Status") { reader.read() }
+                Toggle("", isOn: .constant(reader.status == "On")).labelsHidden().toggleStyle(.switch).disabled(true)
+                    .accessibilityLabel("Bluetooth: " + reader.status)
             }
         }
         Text("My Devices").font(.headline).padding(.leading, 4)
@@ -97,8 +97,11 @@ struct BluetoothOverviewPage: View {
             Text("Device discovery and pairing are handled by macOS.").foregroundStyle(.secondary)
         }
         HStack { Spacer(); NativeSettingsButton(label: "Advanced…") }
-        Text("Read Status requests the Bluetooth authorization provided by macOS, if needed. No device scanning is performed.").font(.caption).foregroundStyle(.secondary)
+        if reader.status != "On" && reader.status != "Off" {
+            Text(reader.status).font(.caption).foregroundStyle(.secondary)
+        }
         NativeFallback(title: "Bluetooth")
+        Color.clear.frame(height: 0).onAppear { reader.read() }
     }
 }
 

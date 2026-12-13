@@ -28,91 +28,135 @@ struct DockPage: View {
     @State private var animate = false
     @State private var position: String? = nil
     @State private var minimizeEffect: String? = nil
+    @State private var didLoad = false
+    @State private var dragging = false
 
     var body: some View {
         Text("Dock").font(.headline).padding(.leading, 4)
         SettingsCard {
             HStack {
-                Text("Current Dock preferences")
+                Text("Size")
                 Spacer()
-                Button(loaded ? "Refresh" : "Read Dock Settings") { refresh() }
-            }
-            Group {
-                HStack {
-                    Text("Size")
-                    Spacer()
-                    Text("Small").font(.caption).foregroundStyle(.secondary)
-                    Slider(value: $size, in: 0...1, onEditingChanged: { if !$0 { write("dock size", String(format: "%.4f", locale: Locale(identifier: "en_US_POSIX"), size)) } })
-                        .frame(maxWidth: 190)
-                    Text("Large").font(.caption).foregroundStyle(.secondary)
-                }
-                Divider()
-                Toggle("Magnification", isOn: Binding(get: { magnification }, set: { write("magnification", $0 ? "true" : "false") })).toggleStyle(.switch)
-                HStack {
-                    Text("Magnification size")
-                    Spacer()
-                    Slider(value: $magnificationSize, in: 0...1, onEditingChanged: { if !$0 { write("magnification size", String(format: "%.4f", locale: Locale(identifier: "en_US_POSIX"), magnificationSize)) } }).frame(maxWidth: 190).disabled(!magnification)
-                }
-                Divider()
-                Toggle("Automatically hide and show the Dock", isOn: Binding(get: { autohide }, set: { write("autohide", $0 ? "true" : "false") })).toggleStyle(.switch)
-                Divider()
-                Toggle("Animate opening applications", isOn: Binding(get: { animate }, set: { write("animate", $0 ? "true" : "false") })).toggleStyle(.switch)
-            }.disabled(!loaded)
-            if !error.isEmpty { Text(error).foregroundStyle(.red).font(.caption) }
-        }
-        SettingsCard {
-            if let position {
-                Picker("Position on screen", selection: Binding(get: { position }, set: { write("screen edge", $0) })) {
-                    Text("Left").tag("left")
-                    Text("Bottom").tag("bottom")
-                    Text("Right").tag("right")
-                }
-            } else {
-                DisabledChoice(label: "Position on screen", options: ["Left", "Bottom", "Right"])
+                Text("Small").font(.caption).foregroundStyle(.secondary)
+                Slider(value: $size, in: 0...1, onEditingChanged: { active in
+                    dragging = active
+                    if !active { write("dock size", String(format: "%.4f", locale: Locale(identifier: "en_US_POSIX"), size)) }
+                }).frame(maxWidth: 175).disabled(!loaded || DockReadOnly.managed("dock size"))
+                Text("Large").font(.caption).foregroundStyle(.secondary)
             }
             Divider()
-            if let minimizeEffect {
-                Picker("Minimize windows using", selection: Binding(get: { minimizeEffect }, set: { write("minimize effect", $0) })) {
-                    Text("Genie effect").tag("genie")
-                    Text("Scale effect").tag("scale")
-                }
-            } else {
-                DisabledChoice(label: "Minimize windows using", options: ["Genie effect", "Scale effect"])
+            HStack {
+                Text("Magnification")
+                Spacer()
+                Text("Off").font(.caption).foregroundStyle(.secondary)
+                Slider(value: Binding(get: { dragging ? magnificationSize : (magnification ? max(0.01, magnificationSize) : 0) }, set: {
+                    magnificationSize = $0
+                    if !dragging { changeMagnification() }
+                }), in: 0...1, onEditingChanged: { active in
+                    dragging = active
+                    if !active { changeMagnification() }
+                }).frame(maxWidth: 175).disabled(!loaded || DockReadOnly.managed("magnification") || DockReadOnly.managed("magnification size"))
+                Text("Max").font(.caption).foregroundStyle(.secondary)
             }
+            Divider()
+            Picker("Dock position on screen", selection: Binding(get: { position ?? "bottom" }, set: { write("screen edge", $0) })) {
+                Text("Left").tag("left")
+                Text("Bottom").tag("bottom")
+                Text("Right").tag("right")
+            }.disabled(!loaded || position == nil || DockReadOnly.managed("screen edge"))
+            Divider()
+            Picker("Minimized window animation", selection: Binding(get: { minimizeEffect ?? "genie" }, set: { write("minimize effect", $0) })) {
+                Text("Genie Effect").tag("genie")
+                Text("Scale Effect").tag("scale")
+            }.disabled(!loaded || minimizeEffect == nil || DockReadOnly.managed("minimize effect"))
             Divider()
             OrdinaryPreferenceRow(label: "Window title bar double-click action", preference: .titlebar)
             Divider()
-            DisabledSwitch(label: "Minimize windows into application icon")
+            DockStoredSwitch(label: "Minimize windows into application icon", key: "minimize-to-application")
             Divider()
-            DisabledSwitch(label: "Show indicators for open applications")
+            Toggle("Automatically hide and show the Dock", isOn: Binding(get: { autohide }, set: { write("autohide", $0 ? "true" : "false") }))
+                .toggleStyle(.switch).disabled(!loaded || DockReadOnly.managed("autohide"))
             Divider()
-            DisabledSwitch(label: "Show suggested and recent apps in Dock")
+            Toggle("Animate opening applications", isOn: Binding(get: { animate }, set: { write("animate", $0 ? "true" : "false") }))
+                .toggleStyle(.switch).disabled(!loaded || DockReadOnly.managed("animate"))
+            Divider()
+            DockStoredSwitch(label: "Show indicators for open applications", key: "show-process-indicators")
+            Divider()
+            DockStoredSwitch(label: "Show suggested and recent apps in Dock", key: "show-recents")
         }
+        if !error.isEmpty { Text(error).foregroundStyle(.secondary).font(.caption) }
         Text("Desktop & Stage Manager").font(.headline).padding(.leading, 4)
         SettingsCard {
-            DisabledChoice(label: "Show items", options: ["On Desktop","In Stage Manager"])
+            DisabledSwitch(label: "Show items on Desktop")
             Divider()
-            DisabledChoice(label: "Show Desktop", options: ["Always","Only in Stage Manager"])
+            DisabledSwitch(label: "Show items in Stage Manager")
+            Divider()
+            DisabledChoice(label: "Click wallpaper to show desktop", options: ["Always", "Only in Stage Manager"])
             Divider()
             DisabledSwitch(label: "Stage Manager")
         }
         Text("Widgets").font(.headline).padding(.leading, 4)
         SettingsCard {
-            DisabledChoice(label: "Show Widgets", options: ["On Desktop","In Stage Manager"])
+            DisabledSwitch(label: "Show Widgets on Desktop")
             Divider()
-            DisabledChoice(label: "Widget style", options: ["Automatic","Monochrome","Full-color"])
+            DisabledSwitch(label: "Show Widgets in Stage Manager")
+            Divider()
+            DisabledChoice(label: "Widget style", options: ["Automatic", "Monochrome", "Full-color"])
+            Divider()
+            DisabledSwitch(label: "Use iPhone widgets")
+            Divider()
+            DisabledChoice(label: "Default web browser", options: ["Unavailable"])
         }
         Text("Windows").font(.headline).padding(.leading, 4)
         SettingsCard {
-            UnimplementedRow(label: "Default web browser")
+            DisabledChoice(label: "Prefer tabs when opening documents", options: ["Never", "In Full Screen", "Always"])
+            Divider()
+            DisabledSwitch(label: "Ask to keep changes when closing documents")
+            Divider()
+            DisabledSwitch(label: "Close windows when quitting an application")
+            Divider()
+            DisabledSwitch(label: "Drag windows to screen edges to tile")
+            Divider()
+            DisabledSwitch(label: "Drag windows to menu bar to fill screen")
+            Divider()
+            DisabledSwitch(label: "Hold Option key while dragging windows to tile")
+            Divider()
+            DisabledSwitch(label: "Tiled windows have margins")
         }
         Text("Mission Control").font(.headline).padding(.leading, 4)
         SettingsCard {
-            DisabledSwitch(label: "Automatically rearrange Spaces")
+            DockStoredSwitch(label: "Automatically rearrange Spaces based on most recent use", key: "mru-spaces")
             Divider()
-            DisabledSwitch(label: "Group windows by application")
+            DisabledSwitch(label: "When switching to an application, switch to a Space with open windows for the application")
+            Divider()
+            DockStoredSwitch(label: "Group windows by application", key: "expose-group-by-app")
+            Divider()
+            DisabledSwitch(label: "Displays have separate Spaces")
+            Divider()
+            DisabledSwitch(label: "Drag windows to top of screen to enter Mission Control")
         }
-        NativeFallback(title: "other desktop and Dock settings")
+        HStack { Spacer(); Button("Shortcuts…") {}.disabled(true); Button("Hot Corners…") {}.disabled(true) }
+        NativeFallback(title: "Desktop & Dock")
+        Color.clear.frame(height: 0)
+            .onAppear {
+                if !didLoad {
+                    didLoad = true
+                    refresh()
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                if loaded && !dragging { refresh() }
+            }
+    }
+
+    private func changeMagnification() {
+        let requested = magnificationSize
+        if requested <= 0.005 {
+            write("magnification", "false")
+        } else {
+            if !magnification { write("magnification", "true") }
+            if magnification { write("magnification size", String(format: "%.4f", locale: Locale(identifier: "en_US_POSIX"), requested)) }
+        }
     }
 
     private func refresh() {
@@ -165,6 +209,7 @@ struct DockPage: View {
             valid = false
         }
         guard loaded && valid else { return }
+        guard !DockReadOnly.managed(property) else { error = "This setting is managed by macOS."; return }
         do {
             _ = try PersonalizationScript.run("tell application id \"com.apple.systemevents\" to tell dock preferences to set \(property) to \(value)")
             refresh()
@@ -179,6 +224,8 @@ struct DockPage: View {
                 default: actual = nil
                 }
                 if let actual, actual != value { error = "macOS did not report the requested value." }
+                if property == "dock size", let requested = Double(value), abs(requested - size) > 0.06 { error = "The Dock reported a different size." }
+                if property == "magnification size", let requested = Double(value), abs(requested - magnificationSize) > 0.06 { error = "The Dock reported a different magnification size." }
             }
         } catch let problem {
             let message = problem.localizedDescription

@@ -99,3 +99,7 @@ All fourteen existing General entries now route to dedicated views. Read-only ha
 ## v0.9.0 corrective pass
 
 Five ordinary current-user preference controls (scroll visibility/click, sidebar size, accent color, titlebar double-click) use a fixed allowlist, management checks and saved-value readback. No privileged writes, arbitrary preference keys, process restarts or permission bypass. Dock `screen edge` terminology corrected; controls remain visible when unavailable. Previously generic rows in General, Appearance, Dock, Wallpaper, Displays, Keyboard, Mouse and Trackpad now use native disabled controls as appropriate. Route identity and actual GMT offset corrected. Exact physical UI comparison, unknown preferences and later sidebar panes remain outstanding. See V09_AUDIT.md.
+
+## v0.10.0 stabilization
+
+Automatic initial Dock and Bluetooth reads with genuine macOS consent if required; no separate read buttons. Dock row order and control labels revised using a Golden Gate reference. Read-only stored Dock flags are displayed where available, not written. Management checks precede Dock edits; no restart or bypass. Navigation scroll resets and search trims whitespace. No claim of complete visual fidelity. See V010_VISUAL_REVIEW.md.

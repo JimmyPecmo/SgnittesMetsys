@@ -93,9 +93,10 @@ struct SettingsWindow: View {
 
     var selectedPane: Pane { panes.first { $0.title == route.pane } ?? panes.first { $0.title == "General" } ?? panes[0] }
     var filtered: [Pane] {
-        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return panes }
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty else { return panes }
         return panes.filter { pane in
-            ([pane.title] + pane.children).contains { $0.localizedCaseInsensitiveContains(query) }
+            ([pane.title] + pane.children).contains { $0.localizedCaseInsensitiveContains(term) }
         }
     }
 
@@ -146,10 +147,10 @@ struct SettingsWindow: View {
                     List {
                         ForEach(filtered) { pane in
                             Section(pane.title) {
-                                if pane.title.localizedCaseInsensitiveContains(query) {
+                                if pane.title.localizedCaseInsensitiveContains(query.trimmingCharacters(in: .whitespacesAndNewlines)) {
                                     searchResult(pane, child: nil)
                                 }
-                                ForEach(pane.children.filter { $0.localizedCaseInsensitiveContains(query) }, id: \.self) { child in
+                                ForEach(pane.children.filter { $0.localizedCaseInsensitiveContains(query.trimmingCharacters(in: .whitespacesAndNewlines)) }, id: \.self) { child in
                                     searchResult(pane, child: child)
                                 }
                             }
@@ -175,7 +176,8 @@ struct SettingsWindow: View {
                 .frame(maxWidth: 690)
                 .frame(maxWidth: .infinity)
             }
-            .background(Color(nsColor: .textBackgroundColor))
+            .id(route.pane + "/" + (route.child ?? ""))
+            .background(Color(nsColor: .windowBackgroundColor))
             .navigationTitle(route.child ?? route.pane)
             .toolbar {
                 ToolbarItemGroup(placement: .navigation) {
@@ -184,10 +186,7 @@ struct SettingsWindow: View {
                     Button { goForward() } label: { Image(systemName: "chevron.right") }
                         .disabled(forward.isEmpty).help("Forward")
                 }
-                ToolbarItem(placement: .automatic) {
-                    Button { showAbout = true } label: { Image(systemName: "info.circle") }
-                        .help("About SgnittesMetsys")
-                }
+
             }
         }
         .navigationSplitViewStyle(.balanced)
@@ -199,7 +198,7 @@ struct SettingsWindow: View {
             VStack(spacing: 16) {
                 SettingIcon(symbol: "gearshape.2.fill", color: .indigo, size: 64)
                 Text("SgnittesMetsys").font(.title.bold())
-                Text("0.9 • Independent settings experiment").foregroundStyle(.secondary)
+                Text("0.10 • Independent settings experiment").foregroundStyle(.secondary)
                 Text("Not Apple System Settings. No account credentials are collected. Unimplemented controls are explicitly labeled.")
                     .multilineTextAlignment(.center)
                 Button("Done") { showAbout = false }.keyboardShortcut(.defaultAction)

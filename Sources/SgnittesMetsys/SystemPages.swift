@@ -542,7 +542,7 @@ struct AppearancePage: View {
                         Slider(value: .constant(0.5)).disabled(true)
                         Image(systemName: "rectangle.on.rectangle.fill")
                     }.foregroundStyle(.secondary)
-                    Text("Preview only · Control not implemented").font(.caption2).foregroundStyle(.secondary)
+                    Text("Preview only").font(.caption2).foregroundStyle(.secondary)
                 }.frame(maxWidth: 280)
             }
         }
@@ -635,7 +635,8 @@ struct WiFiPage: View {
                         Text("Connect to wireless networks.").font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Text(interface.map { $0.powerOn() ? "On" : "Off" } ?? "Unavailable").foregroundStyle(.secondary)
+                    Toggle("", isOn: .constant(interface?.powerOn() ?? false)).labelsHidden().toggleStyle(.switch).disabled(true)
+                        .accessibilityLabel(interface.map { $0.powerOn() ? "Wi-Fi on" : "Wi-Fi off" } ?? "Wi-Fi unavailable")
                 }
             }
             if let interface, interface.powerOn() {

@@ -71,7 +71,7 @@ struct OrdinaryPreferenceRow: View {
     let preference: OrdinaryPreference
     @State private var current = "System default"
     @State private var message = ""
-    @State private var locked = false
+    @State private var locked = true
     private let timer = Timer.publish(every: 3, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -89,7 +89,7 @@ struct OrdinaryPreferenceRow: View {
         current = preference.selection()
     }
     private func apply(_ value: String) {
-        message = preference.set(value) ?? "Saved. Some apps may need to be reopened."
+        message = preference.set(value) ?? ""
         refresh()
     }
 }
@@ -127,7 +127,7 @@ struct AccentChoiceRow: View {
         current = OrdinaryPreference.accent.selection()
     }
     private func choose(_ label: String) {
-        message = OrdinaryPreference.accent.set(label) ?? "Saved. Some apps may need to be reopened."
+        message = OrdinaryPreference.accent.set(label) ?? ""
         refresh()
     }
 }
